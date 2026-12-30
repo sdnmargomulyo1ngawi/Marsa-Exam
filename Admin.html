@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Proktor | Simulasi TKA - AKM</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <!-- Google Fonts: Poppins -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+    }
+    .header-anbk {
+      background: linear-gradient(125deg, #1d4e89 0%, #2f6690 50%, #376791 100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="header-anbk text-white shadow-md">
+    <div class="max-w-[1360px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center">
+          <i class="fa-solid fa-user-shield text-lg"></i>
+        </div>
+        <div>
+          <div class="font-bold text-sm md:text-base leading-tight tracking-wide">PUSMENDIK • PANEL PROKTOR</div>
+          <div class="text-[11px] text-blue-100 leading-tight">Monitoring Live & Kontrol Ujian TKA/AKM</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <label class="text-xs flex items-center gap-2 cursor-pointer bg-white/10 px-3 py-1.5 rounded-full">
+          <input type="checkbox" id="autoRefreshToggle" checked onchange="toggleAutoRefresh()" class="accent-emerald-400">
+          <span>Auto-Refresh (10 dtk)</span>
+        </label>
+        <button onclick="muatSemuaData()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-medium px-3.5 py-1.5 rounded-full transition flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate"></i> Refresh
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1360px] w-full mx-auto px-4 md:px-8 py-6 space-y-6">
+
+    <!-- KARTU STATISTIK RINGKAS -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+        <div class="text-xs font-medium text-slate-500">Total Peserta Terdaftar</div>
+        <div id="statTotal" class="text-2xl font-bold text-slate-800 mt-1">0</div>
+      </div>
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+        <div class="text-xs font-medium text-slate-500">Sedang Mengerjakan</div>
+        <div id="statBerlangsung" class="text-2xl font-bold text-amber-500 mt-1">0</div>
+      </div>
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+        <div class="text-xs font-medium text-slate-500">Selesai Ujian</div>
+        <div id="statSelesai" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
+      </div>
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+        <div class="text-xs font-medium text-slate-500">Rata-rata Skor</div>
+        <div id="statRataRata" class="text-2xl font-bold text-blue-600 mt-1">0.00</div>
+      </div>
+    </div>
+
+    <!-- KONTROL TOKEN UJIAN -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 md:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-key text-blue-600"></i> Kontrol Token & Paket Ujian
+          </h2>
+          <p class="text-xs text-slate-500">Ubah atau acak token ujian yang sedang aktif.</p>
+        </div>
+      </div>
+      <div id="tokenContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="text-xs text-slate-400">Memuat paket ujian...</div>
+      </div>
+    </div>
+
+    <!-- TABEL MONITORING PESERTA LIVE -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+      <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-desktop text-blue-600"></i> Monitoring Sesi Peserta (Live)
+          </h2>
+          <p id="lastUpdateText" class="text-[11px] text-slate-400 mt-0.5">Terakhir diperbarui: -</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="text" id="searchInput" oninput="renderTabel()" placeholder="Cari nama / username / kelas..."
+                 class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 w-56" />
+          <select id="filterStatus" onchange="renderTabel()" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+            <option value="ALL">Semua Status</option>
+            <option value="BERLANGSUNG">Berlangsung</option>
+            <option value="SELESAI">Selesai</option>
+            <option value="BELUM">Belum Mulai</option>
+          </select>
+          <button onclick="exportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-file-excel"></i> Export Nilai (CSV)
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+            <tr>
+              <th class="py-3 px-4 w-12 text-center">No</th>
+              <th class="py-3 px-4">Username</th>
+              <th class="py-3 px-4">Nama Peserta</th>
+              <th class="py-3 px-4">Kelas</th>
+              <th class="py-3 px-4">Paket Ujian</th>
+              <th class="py-3 px-4 text-center">Status</th>
+              <th class="py-3 px-4 text-center">Skor Akhir</th>
+              <th class="py-3 px-4 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="monitoringTableBody" class="divide-y divide-slate-100">
+            <tr>
+              <td colspan="8" class="py-8 text-center text-slate-400">Memuat data peserta...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONFIG SUPABASE — GANTI DENGAN PROJECT URL & ANON PUBLIC KEY ANDA
+    // =========================================================================
+    const SUPABASE_URL = 'https://fxwplziwlcozkxwpljvy.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ4d3Bseml3bGNvemt4d3BsanZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2NTA0NzgsImV4cCI6MjExNDIyNjQ3OH0.nfaf9K3wvrrBZGR1qZEREzB_ISBlvv3Dtg52YqXiAFo';
+
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let state = {
+      paketList: [],
+      rows: [],
+      refreshTimer: null
+    };
+
+    async function muatSemuaData() {
+      if (SUPABASE_URL.includes('MASUKKAN_PROJECT_URL')) {
+        alert('Silakan isi SUPABASE_URL dan SUPABASE_ANON_KEY terlebih dahulu.');
+        return;
+      }
+
+      const [resPaket, resPeserta, resSesi] = await Promise.all([
+        db.from('paket_ujian').select('*').order('created_at', { ascending: true }),
+        db.from('peserta').select('*').order('nama_lengkap', { ascending: true }),
+        db.from('sesi_ujian').select('*')
+      ]);
+
+      state.paketList = resPaket.data || [];
+      const pesertaList = resPeserta.data || [];
+      const sesiList = resSesi.data || [];
+
+      const paketMap = {};
+      state.paketList.forEach(p => { paketMap[p.id] = p.nama_paket; });
+
+      // Gabungkan data peserta dengan sesi ujiannya
+      state.rows = [];
+      pesertaList.forEach(p => {
+        const sesiMilik = sesiList.filter(s => s.peserta_id === p.id);
+        if (sesiMilik.length === 0) {
+          state.rows.push({
+            sesi_id: null,
+            username: p.username,
+            nama_lengkap: p.nama_lengkap,
+            kelas: p.kelas || '-',
+            paket: '-',
+            status: 'BELUM',
+            skor_akhir: null
+          });
+        } else {
+          sesiMilik.forEach(s => {
+            state.rows.push({
+              sesi_id: s.id,
+              username: p.username,
+              nama_lengkap: p.nama_lengkap,
+              kelas: p.kelas || '-',
+              paket: paketMap[s.paket_id] || '-',
+              status: s.status,
+              skor_akhir: s.skor_akhir
+            });
+          });
+        }
+      });
+
+      // Hitung statistik
+      const total = pesertaList.length;
+      const berlangsung = sesiList.filter(s => s.status === 'BERLANGSUNG').length;
+      const selesaiList = sesiList.filter(s => s.status === 'SELESAI');
+      const rataRata = selesaiList.length > 0
+        ? (selesaiList.reduce((acc, cur) => acc + Number(cur.skor_akhir || 0), 0) / selesaiList.length).toFixed(2)
+        : '0.00';
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statBerlangsung').textContent = berlangsung;
+      document.getElementById('statSelesai').textContent = selesaiList.length;
+      document.getElementById('statRataRata').textContent = rataRata;
+
+      const now = new Date();
+      document.getElementById('lastUpdateText').textContent =
+        `Terakhir diperbarui: ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')} WIB`;
+
+      renderTokenCards();
+      renderTabel();
+    }
+
+    function renderTokenCards() {
+      const container = document.getElementById('tokenContainer');
+      if (state.paketList.length === 0) {
+        container.innerHTML = '<div class="text-xs text-slate-400">Belum ada paket ujian.</div>';
+        return;
+      }
+
+      container.innerHTML = state.paketList.map(p => `
+        <div class="border border-slate-200 rounded-lg p-4 bg-slate-50/70 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-slate-800">${p.nama_paket}</div>
+              <div class="text-[10px] text-slate-500">${p.jenjang} • ${p.durasi_menit} Menit</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${p.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+              ${p.is_active ? 'Aktif' : 'Nonaktif'}
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input type="text" id="tokenInput_${p.id}" value="${p.token}" maxlength="10"
+                   class="w-full bg-white border border-slate-300 rounded px-3 py-1.5 text-sm font-bold tracking-widest uppercase text-center text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button onclick="acakToken('${p.id}')" title="Acak Token"
+                    class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded text-xs font-medium transition">
+              <i class="fa-solid fa-shuffle"></i>
+            </button>
+            <button onclick="simpanToken('${p.id}')" title="Simpan Token"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded text-xs font-medium transition">
+              Simpan
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function generateRandomToken() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let res = '';
+      for (let i = 0; i < 6; i++) {
+        res += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return res;
+    }
+
+    async function acakToken(paketId) {
+      const tokenBaru = generateRandomToken();
+      document.getElementById(`tokenInput_${paketId}`).value = tokenBaru;
+      await simpanToken(paketId);
+    }
+
+    async function simpanToken(paketId) {
+      const tokenVal = document.getElementById(`tokenInput_${paketId}`).value.trim().toUpperCase();
+      if (!tokenVal) {
+        alert('Token tidak boleh kosong.');
+        return;
+      }
+      const { error } = await db
+        .from('paket_ujian')
+        .update({ token: tokenVal })
+        .eq('id', paketId);
+
+      if (error) {
+        alert('Gagal menyimpan token.');
+        return;
+      }
+      muatSemuaData();
+    }
+
+    function renderTabel() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filterStatus = document.getElementById('filterStatus').value;
+      const tbody = document.getElementById('monitoringTableBody');
+
+      const filtered = state.rows.filter(r => {
+        const matchText =
+          r.username.toLowerCase().includes(q) ||
+          r.nama_lengkap.toLowerCase().includes(q) ||
+          r.kelas.toLowerCase().includes(q) ||
+          r.paket.toLowerCase().includes(q);
+        const matchStatus = filterStatus === 'ALL' || r.status === filterStatus;
+        return matchText && matchStatus;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400">Tidak ada data peserta yang cocok.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r, i) => {
+        let badge = '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Belum Mulai</span>';
+        if (r.status === 'BERLANGSUNG') {
+          badge = '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700">Berlangsung</span>';
+        } else if (r.status === 'SELESAI') {
+          badge = '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700">Selesai</span>';
+        }
+
+        const aksi = r.sesi_id
+          ? `<button onclick="resetSesi('${r.sesi_id}', '${r.nama_lengkap}')" class="text-red-600 hover:text-red-800 text-[11px] font-medium hover:underline">Reset</button>`
+          : '<span class="text-slate-300">-</span>';
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-4 text-center text-slate-500">${i + 1}</td>
+            <td class="py-3 px-4 font-medium text-slate-700">${r.username}</td>
+            <td class="py-3 px-4 font-semibold text-slate-800">${r.nama_lengkap}</td>
+            <td class="py-3 px-4 text-slate-600">${r.kelas}</td>
+            <td class="py-3 px-4 text-slate-600">${r.paket}</td>
+            <td class="py-3 px-4 text-center">${badge}</td>
+            <td class="py-3 px-4 text-center font-bold ${r.status === 'SELESAI' ? 'text-blue-700' : 'text-slate-400'}">
+              ${r.status === 'SELESAI' ? Number(r.skor_akhir).toFixed(2) : '-'}
+            </td>
+            <td class="py-3 px-4 text-center">${aksi}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function resetSesi(sesiId, nama) {
+      if (!confirm(`Yakin ingin mereset sesi ujian milik "${nama}"? Semua jawabannya akan dihapus agar siswa bisa mengulang.`)) {
+        return;
+      }
+      const { error } = await db.from('sesi_ujian').delete().eq('id', sesiId);
+      if (error) {
+        alert('Gagal mereset sesi.');
+        return;
+      }
+      muatSemuaData();
+    }
+
+    function exportCSV() {
+      if (state.rows.length === 0) {
+        alert('Tidak ada data untuk diekspor.');
+        return;
+      }
+      let csv = 'No,Username,Nama Peserta,Kelas,Paket Ujian,Status,Skor Akhir\n';
+      state.rows.forEach((r, i) => {
+        const skor = r.status === 'SELESAI' ? Number(r.skor_akhir).toFixed(2) : '';
+        csv += `${i + 1},"${r.username}","${r.nama_lengkap}","${r.kelas}","${r.paket}","${r.status}","${skor}"\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_Nilai_TKA_AKM_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function toggleAutoRefresh() {
+      clearInterval(state.refreshTimer);
+      if (document.getElementById('autoRefreshToggle').checked) {
+        state.refreshTimer = setInterval(muatSemuaData, 10000);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      muatSemuaData();
+      toggleAutoRefresh();
+    });
+  </script>
+</body>
+</html>
