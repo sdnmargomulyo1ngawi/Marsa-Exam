@@ -486,7 +486,7 @@
 
   <script>
     // =========================================================================
-    // CONFIG SUPABASE — GANTI DENGAN PROJECT URL & ANON PUBLIC KEY ANDA
+    // CONFIG SUPABASE — MARSA EXAM
     // =========================================================================
     const SUPABASE_URL = 'https://fxwplziwlcozkxwpljvy.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ4d3Bseml3bGNvemt4d3BsanZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2NTA0NzgsImV4cCI6MjExNDIyNjQ3OH0.nfaf9K3wvrrBZGR1qZEREzB_ISBlvv3Dtg52YqXiAFo';
@@ -539,7 +539,7 @@
 
     async function initLanding() {
       if (SUPABASE_URL.includes('MASUKKAN_PROJECT_URL')) {
-        return; // Biarkan halaman tetap tampil jika belum diisi
+        return;
       }
       showLoading('Menghubungkan ke server...');
       const { data, error } = await db
@@ -596,6 +596,12 @@
 
       if (error || !data) {
         errBox.textContent = 'Username atau password tidak sesuai.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      if (data.is_assigned === false) {
+        errBox.textContent = 'Akun peserta belum diaktifkan (Assign) oleh proktor.';
         errBox.classList.remove('hidden');
         return;
       }
