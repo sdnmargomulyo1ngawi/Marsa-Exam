@@ -34,6 +34,48 @@
     .panel-section.active {
       display: block;
     }
+    /* Gaya Editor ala Word */
+    .rich-editor {
+      min-height: 110px;
+      max-height: 280px;
+      overflow-y: auto;
+      outline: none;
+      line-height: 1.6;
+    }
+    .rich-editor:empty:before {
+      content: attr(data-placeholder);
+      color: #94a3b8;
+      pointer-events: none;
+    }
+    .rich-editor img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+      margin: 6px 0;
+    }
+    .rich-editor table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 6px 0;
+    }
+    .rich-editor td, .rich-editor th {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+    }
+    .tool-btn {
+      width: 28px;
+      height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      color: #334155;
+      transition: background-color 0.15s;
+    }
+    .tool-btn:hover {
+      background-color: #e2e8f0;
+      color: #0f172a;
+    }
   </style>
 </head>
 <body class="min-h-screen flex">
@@ -435,7 +477,7 @@
         </div>
       </section>
 
-      <!-- ============ TAMBAHAN: BANK SOAL & IMPOR ============ -->
+      <!-- ============ TAMBAHAN: BANK SOAL & IMPOR (RICH EDITOR + INSERT GAMBAR) ============ -->
       <section id="sec-bank-soal" class="panel-section space-y-6">
         <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
@@ -454,8 +496,11 @@
         </div>
 
         <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 md:p-6">
-          <h2 class="text-sm font-bold text-slate-800 mb-4">Tambah Soal Manual</h2>
-          <form onsubmit="tambahSoalManual(event)" class="space-y-3 text-xs">
+          <h2 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
+            <i class="fa-solid fa-pen-to-square text-blue-600"></i> Tambah Soal Manual (Editor Visual & Gambar)
+          </h2>
+
+          <form onsubmit="tambahSoalManual(event)" class="space-y-4 text-xs">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
                 <label class="block text-slate-600 font-medium mb-1">Nomor Urut</label>
@@ -474,16 +519,64 @@
                 <input type="number" id="soalBobot" step="0.5" value="1" required class="w-full border border-slate-200 rounded-lg px-3 py-2" />
               </div>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-slate-600 font-medium mb-1">Stimulus / Wacana Kiri (boleh HTML)</label>
-                <textarea id="soalStimulus" rows="3" placeholder="<p>Teks wacana atau tabel...</p>" class="w-full border border-slate-200 rounded-lg px-3 py-2"></textarea>
-              </div>
-              <div>
-                <label class="block text-slate-600 font-medium mb-1">Pertanyaan Kanan (boleh HTML)</label>
-                <textarea id="soalPertanyaan" rows="3" required placeholder="<p>Tuliskan pertanyaan...</p>" class="w-full border border-slate-200 rounded-lg px-3 py-2"></textarea>
+
+            <!-- EDITOR STIMULUS / WACANA KIRI -->
+            <div>
+              <label class="block text-slate-700 font-semibold mb-1.5">Stimulus / Wacana Kiri</label>
+              <div class="border border-slate-300 rounded-lg overflow-hidden bg-white">
+                <div class="bg-slate-50 border-b border-slate-200 px-2 py-1.5 flex flex-wrap items-center gap-1">
+                  <button type="button" onclick="execFormat('editorStimulus', 'bold')" title="Tebal (Bold)" class="tool-btn"><i class="fa-solid fa-bold"></i></button>
+                  <button type="button" onclick="execFormat('editorStimulus', 'italic')" title="Miring (Italic)" class="tool-btn"><i class="fa-solid fa-italic"></i></button>
+                  <button type="button" onclick="execFormat('editorStimulus', 'underline')" title="Garis Bawah" class="tool-btn"><i class="fa-solid fa-underline"></i></button>
+                  <button type="button" onclick="execFormat('editorStimulus', 'strikeThrough')" title="Coret" class="tool-btn"><i class="fa-solid fa-strikethrough"></i></button>
+                  <span class="w-px h-5 bg-slate-300 mx-1"></span>
+                  <button type="button" onclick="execFormat('editorStimulus', 'justifyLeft')" title="Rata Kiri" class="tool-btn"><i class="fa-solid fa-align-left"></i></button>
+                  <button type="button" onclick="execFormat('editorStimulus', 'justifyCenter')" title="Rata Tengah" class="tool-btn"><i class="fa-solid fa-align-center"></i></button>
+                  <button type="button" onclick="execFormat('editorStimulus', 'justifyRight')" title="Rata Kanan" class="tool-btn"><i class="fa-solid fa-align-right"></i></button>
+                  <span class="w-px h-5 bg-slate-300 mx-1"></span>
+                  <button type="button" onclick="execFormat('editorStimulus', 'insertUnorderedList')" title="Daftar Bullet" class="tool-btn"><i class="fa-solid fa-list-ul"></i></button>
+                  <button type="button" onclick="execFormat('editorStimulus', 'insertOrderedList')" title="Daftar Nomor" class="tool-btn"><i class="fa-solid fa-list-ol"></i></button>
+                  <button type="button" onclick="insertTable('editorStimulus')" title="Sisipkan Tabel 2x2" class="tool-btn"><i class="fa-solid fa-table"></i></button>
+                  <span class="w-px h-5 bg-slate-300 mx-1"></span>
+                  <button type="button" onclick="triggerUploadGambar('editorStimulus')" title="Upload Gambar JPG/PNG" class="tool-btn text-blue-600"><i class="fa-solid fa-image"></i></button>
+                  <button type="button" onclick="insertImageURL('editorStimulus')" title="Sisipkan Link Gambar (URL)" class="tool-btn text-emerald-600"><i class="fa-solid fa-link"></i></button>
+                  <span class="w-px h-5 bg-slate-300 mx-1"></span>
+                  <button type="button" onclick="execFormat('editorStimulus', 'removeFormat')" title="Hapus Format" class="tool-btn text-slate-500"><i class="fa-solid fa-eraser"></i></button>
+                </div>
+                <div id="editorStimulus" contenteditable="true" data-placeholder="Ketik wacana, buat tabel, atau sisipkan gambar di sini..." class="rich-editor p-3 text-sm text-slate-800"></div>
               </div>
             </div>
+
+            <!-- EDITOR PERTANYAAN KANAN -->
+            <div>
+              <label class="block text-slate-700 font-semibold mb-1.5">Pertanyaan Kanan</label>
+              <div class="border border-slate-300 rounded-lg overflow-hidden bg-white">
+                <div class="bg-slate-50 border-b border-slate-200 px-2 py-1.5 flex flex-wrap items-center gap-1">
+                  <button type="button" onclick="execFormat('editorPertanyaan', 'bold')" title="Tebal (Bold)" class="tool-btn"><i class="fa-solid fa-bold"></i></button>
+                  <button type="button" onclick="execFormat('editorPertanyaan', 'italic')" title="Miring (Italic)" class="tool-btn"><i class="fa-solid fa-italic"></i></button>
+                  <button type="button" onclick="execFormat('editorPertanyaan', 'underline')" title="Garis Bawah" class="tool-btn"><i class="fa-solid fa-underline"></i></button>
+                  <button type="button" onclick="execFormat('editorPertanyaan', 'strikeThrough')" title="Coret" class="tool-btn"><i class="fa-solid fa-strikethrough"></i></button>
+                  <span class="w-px h-5 bg-slate-300 mx-1"></span>
+                  <button type="button" onclick="execFormat('editorPertanyaan', 'justifyLeft')" title="Rata Kiri" class="tool-btn"><i class="fa-solid fa-align-left"></i></button>
+                  <button type="button" onclick="execFormat('editorPertanyaan', 'justifyCenter')" title="Rata Tengah" class="tool-btn"><i class="fa-solid fa-align-center"></i></button>
+                  <button type="button" onclick="execFormat('editorPertanyaan', 'justifyRight')" title="Rata Kanan" class="tool-btn"><i class="fa-solid fa-align-right"></i></button>
+                  <span class="w-px h-5 bg-slate-300 mx-1"></span>
+                  <button type="button" onclick="execFormat('editorPertanyaan', 'insertUnorderedList')" title="Daftar Bullet" class="tool-btn"><i class="fa-solid fa-list-ul"></i></button>
+                  <button type="button" onclick="execFormat('editorPertanyaan', 'insertOrderedList')" title="Daftar Nomor" class="tool-btn"><i class="fa-solid fa-list-ol"></i></button>
+                  <button type="button" onclick="insertTable('editorPertanyaan')" title="Sisipkan Tabel 2x2" class="tool-btn"><i class="fa-solid fa-table"></i></button>
+                  <span class="w-px h-5 bg-slate-300 mx-1"></span>
+                  <button type="button" onclick="triggerUploadGambar('editorPertanyaan')" title="Upload Gambar JPG/PNG" class="tool-btn text-blue-600"><i class="fa-solid fa-image"></i></button>
+                  <button type="button" onclick="insertImageURL('editorPertanyaan')" title="Sisipkan Link Gambar (URL)" class="tool-btn text-emerald-600"><i class="fa-solid fa-link"></i></button>
+                  <span class="w-px h-5 bg-slate-300 mx-1"></span>
+                  <button type="button" onclick="execFormat('editorPertanyaan', 'removeFormat')" title="Hapus Format" class="tool-btn text-slate-500"><i class="fa-solid fa-eraser"></i></button>
+                </div>
+                <div id="editorPertanyaan" contenteditable="true" data-placeholder="Tuliskan pertanyaan atau sisipkan gambar soal di sini..." class="rich-editor p-3 text-sm text-slate-800"></div>
+              </div>
+            </div>
+
+            <!-- Hidden file input untuk upload gambar -->
+            <input type="file" id="hiddenImageUpload" accept="image/png, image/jpeg, image/jpg" class="hidden" onchange="handleImageUpload(event)" />
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
                 <label class="block text-slate-600 font-medium mb-1">Opsi Jawaban (Format JSON)</label>
@@ -494,9 +587,13 @@
                 <textarea id="soalKunci" rows="2" required placeholder='"A" atau ["A","B"] atau {"P1":"BENAR"}' class="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono text-[11px]">"A"</textarea>
               </div>
             </div>
-            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-lg transition">
-              Simpan Soal
-            </button>
+
+            <div class="flex items-center gap-3">
+              <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-lg transition">
+                <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Soal
+              </button>
+              <span class="text-[11px] text-slate-400">Tip: Gambar JPG/PNG maks. 500 KB agar loading siswa tetap cepat.</span>
+            </div>
           </form>
         </div>
 
@@ -536,7 +633,8 @@
       pesertaList: [],
       sesiList: [],
       rows: [],
-      refreshTimer: null
+      refreshTimer: null,
+      activeEditorId: null
     };
 
     const titles = {
@@ -575,6 +673,64 @@
       }
     }
 
+    // =========================================================================
+    // FUNGSI TOOLBAR RICH TEXT EDITOR & INSERT GAMBAR
+    // =========================================================================
+    function execFormat(editorId, command) {
+      const editor = document.getElementById(editorId);
+      editor.focus();
+      document.execCommand(command, false, null);
+    }
+
+    function insertTable(editorId) {
+      const editor = document.getElementById(editorId);
+      editor.focus();
+      const html = `
+        <table>
+          <thead><tr><th>Kolom 1</th><th>Kolom 2</th></tr></thead>
+          <tbody><tr><td>Isi 1</td><td>Isi 2</td></tr></tbody>
+        </table><p></p>`;
+      document.execCommand('insertHTML', false, html);
+    }
+
+    function triggerUploadGambar(editorId) {
+      state.activeEditorId = editorId;
+      document.getElementById('hiddenImageUpload').click();
+    }
+
+    function handleImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file || !state.activeEditorId) return;
+
+      if (file.size > 500 * 1024) {
+        alert('Ukuran gambar maksimal 500 KB agar ujian tetap ringan dan cepat dibuka oleh siswa.');
+        e.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const editor = document.getElementById(state.activeEditorId);
+        editor.focus();
+        const imgHtml = `<img src="${evt.target.result}" alt="Gambar Soal" style="max-width:100%; height:auto;" /><p></p>`;
+        document.execCommand('insertHTML', false, imgHtml);
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function insertImageURL(editorId) {
+      const url = prompt('Tempelkan URL / Link Gambar (JPG/PNG):');
+      if (!url || !url.trim()) return;
+      const editor = document.getElementById(editorId);
+      editor.focus();
+      const imgHtml = `<img src="${url.trim()}" alt="Gambar Soal" style="max-width:100%; height:auto;" /><p></p>`;
+      document.execCommand('insertHTML', false, imgHtml);
+    }
+
+    // =========================================================================
+    // DATA & RENDERING
+    // =========================================================================
     function fmtWaktu(iso) {
       if (!iso) return '-';
       const d = new Date(iso);
@@ -979,6 +1135,11 @@
       e.preventDefault();
       const paketId = document.getElementById('selectPaketSoal').value;
       if (!paketId) return alert('Pilih paket soal terlebih dahulu.');
+
+      const stimulusHtml = document.getElementById('editorStimulus').innerHTML.trim();
+      const pertanyaanHtml = document.getElementById('editorPertanyaan').innerHTML.trim();
+      if (!pertanyaanHtml) return alert('Pertanyaan kanan tidak boleh kosong.');
+
       try {
         const opsi = JSON.parse(document.getElementById('soalOpsi').value);
         const kunci = JSON.parse(document.getElementById('soalKunci').value);
@@ -987,13 +1148,15 @@
           nomor_urut: Number(document.getElementById('soalNo').value),
           tipe_soal: document.getElementById('soalTipe').value,
           bobot_skor: Number(document.getElementById('soalBobot').value),
-          stimulus_html: document.getElementById('soalStimulus').value,
-          pertanyaan_html: document.getElementById('soalPertanyaan').value,
+          stimulus_html: stimulusHtml,
+          pertanyaan_html: pertanyaanHtml,
           opsi_jawaban: opsi,
           kunci_jawaban: kunci
         });
         if (error) return alert('Gagal menyimpan soal: ' + error.message);
         alert('Soal berhasil ditambahkan!');
+        document.getElementById('editorStimulus').innerHTML = '';
+        document.getElementById('editorPertanyaan').innerHTML = '';
         muatBankSoal();
       } catch (err) {
         alert('Format JSON pada Opsi atau Kunci tidak valid.');
