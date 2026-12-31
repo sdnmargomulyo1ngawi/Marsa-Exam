@@ -38,7 +38,7 @@
 </head>
 <body class="min-h-screen flex">
 
-  <!-- ================= SIDEBAR KIRI (8 MENU UTAMA) ================= -->
+  <!-- ================= SIDEBAR KIRI (8 MENU UTAMA + BANK SOAL) ================= -->
   <aside id="sidebar" class="sidebar-marsa text-blue-100 w-64 shrink-0 flex flex-col justify-between min-h-screen shadow-xl fixed md:sticky top-0 left-0 z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-200">
     <div>
       <!-- Logo / Brand -->
@@ -136,7 +136,7 @@
       <section id="sec-beranda" class="panel-section active space-y-6">
         <div class="bg-gradient-to-r from-[#1d4e89] to-[#2f6690] text-white rounded-xl p-6 shadow-sm">
           <h2 class="text-lg font-bold">Selamat Datang di Panel Proktor MARSA EXAM</h2>
-          <p class="text-xs text-blue-100 mt-1">Kelola pelaksanaan ujian, pantau aktivitas peserta secara real-time, dan olah laporan nilai SDN Margomulyo 1 Ngawi.</p>
+          <p class="text-xs text-blue-100 mt-1">Kelola pelaksanaan ujian, aktifkan sesi & kelompok peserta (Assign), pantau aktivitas secara real-time, dan olah laporan nilai SDN Margomulyo 1 Ngawi.</p>
         </div>
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -254,6 +254,7 @@
                   <th class="py-3 px-4">L/P</th>
                   <th class="py-3 px-4">Kelas</th>
                   <th class="py-3 px-4">Sesi</th>
+                  <th class="py-3 px-4 text-center">Status Login</th>
                   <th class="py-3 px-4 text-center">Aksi</th>
                 </tr>
               </thead>
@@ -281,7 +282,8 @@
         </div>
 
         <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 md:p-6">
-          <h2 class="text-sm font-bold text-slate-800 mb-4">Status Pelaksanaan & Kontrol Token Ujian</h2>
+          <h2 class="text-sm font-bold text-slate-800 mb-1">Pengaturan Status Tes & Simpan Sesi</h2>
+          <p class="text-xs text-slate-500 mb-4">Pastikan alokasi waktu dan token sudah sesuai, lalu klik <strong>Set / Simpan Sesi Tes</strong> untuk mengaktifkan rangkaian ujian.</p>
           <div id="tokenContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
       </section>
@@ -337,28 +339,56 @@
         </div>
       </section>
 
-      <!-- ============ 7. KELOMPOK TES ============ -->
+      <!-- ============ 7. KELOMPOK TES (ASSIGN PESERTA) ============ -->
       <section id="sec-kelompok-tes" class="panel-section space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="kelompokSesiCards"></div>
 
         <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
           <div class="p-4 md:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-sm font-bold text-slate-800">Pengelompokan Peserta per Sesi</h2>
-            <select id="filterKelompokSesi" onchange="renderKelompokTes()" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-white">
-              <option value="Sesi 1">Sesi 1</option>
-              <option value="Sesi 2">Sesi 2</option>
-              <option value="Sesi 3">Sesi 3</option>
-            </select>
+            <div class="flex flex-wrap items-center gap-3">
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-1">Kelompok / Sesi</label>
+                <select id="filterKelompokSesi" onchange="renderKelompokTes()" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-white">
+                  <option value="ALL">Semua Kelompok</option>
+                  <option value="Sesi 1">Sesi 1</option>
+                  <option value="Sesi 2">Sesi 2</option>
+                  <option value="Sesi 3">Sesi 3</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-500 mb-1">Tampilkan (Page Size)</label>
+                <select id="kelompokPageSize" onchange="renderKelompokTes()" class="border border-slate-200 rounded-lg px-3 py-1.5 text-xs bg-white">
+                  <option value="10">10</option>
+                  <option value="50">50</option>
+                  <option value="100">100</option>
+                  <option value="ALL" selected>Semua (Maksimal)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-3 md:pt-0">
+              <button onclick="assignTerpilih(true)" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition shadow-sm">
+                <i class="fa-solid fa-check-double mr-1"></i> Assign (Aktifkan Login)
+              </button>
+              <button onclick="assignTerpilih(false)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-lg transition">
+                Nonaktifkan
+              </button>
+            </div>
           </div>
+
           <div class="overflow-x-auto">
             <table class="w-full text-xs text-left border-collapse">
               <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
                 <tr>
+                  <th class="py-3 px-4 w-12 text-center">
+                    <input type="checkbox" id="checkAllKelompok" onchange="toggleAllKelompok(this.checked)" class="w-4 h-4 accent-blue-600 cursor-pointer">
+                  </th>
                   <th class="py-3 px-4 w-12 text-center">No</th>
                   <th class="py-3 px-4">Username</th>
                   <th class="py-3 px-4">Nama Peserta</th>
                   <th class="py-3 px-4">Kelas</th>
-                  <th class="py-3 px-4">Ubah Sesi</th>
+                  <th class="py-3 px-4">Sesi</th>
+                  <th class="py-3 px-4 text-center">Status Login</th>
                 </tr>
               </thead>
               <tbody id="kelompokTesTableBody" class="divide-y divide-slate-100"></tbody>
@@ -461,7 +491,7 @@
               </div>
               <div>
                 <label class="block text-slate-600 font-medium mb-1">Kunci Jawaban (Format JSON)</label>
-                <textarea id="soalKunci" rows="2" required class="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono text-[11px]">"A"</textarea>
+                <textarea id="soalKunci" rows="2" required placeholder='"A" atau ["A","B"] atau {"P1":"BENAR"}' class="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono text-[11px]">"A"</textarea>
               </div>
             </div>
             <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2 rounded-lg transition">
@@ -681,7 +711,7 @@
     function renderTabelPeserta() {
       const tbody = document.getElementById('pesertaTableBody');
       if (state.pesertaList.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada peserta terdaftar.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-400">Belum ada peserta terdaftar.</td></tr>';
         return;
       }
       tbody.innerHTML = state.pesertaList.map((p, i) => `
@@ -698,6 +728,11 @@
               <option value="Sesi 3" ${p.sesi === 'Sesi 3' ? 'selected' : ''}>Sesi 3</option>
             </select>
           </td>
+          <td class="py-3 px-4 text-center">
+            ${p.is_assigned
+              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700">Aktif</span>'
+              : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500">Belum</span>'}
+          </td>
           <td class="py-3 px-4 text-center"><button onclick="hapusPeserta('${p.id}','${p.nama_lengkap}')" class="text-red-600 hover:underline font-medium">Hapus</button></td>
         </tr>`).join('');
     }
@@ -713,20 +748,48 @@
           <div class="flex items-start justify-between gap-2">
             <div>
               <div class="text-xs font-bold text-slate-800">${p.nama_paket}</div>
-              <div class="text-[10px] text-slate-500">${p.jenjang} • ${p.jenis_mapel} • ${p.durasi_menit} Menit</div>
+              <div class="text-[10px] text-slate-500">${p.jenjang} • ${p.jenis_mapel}</div>
             </div>
             <button onclick="toggleAktifPaket('${p.id}', ${!p.is_active})" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold cursor-pointer ${p.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
               ${p.is_active ? 'Aktif' : 'Nonaktif'}
             </button>
           </div>
-          <div class="flex items-center gap-2">
-            <input type="text" id="tokenInput_${p.id}" value="${p.token}" maxlength="10"
-                   class="w-full bg-white border border-slate-300 rounded px-3 py-1.5 text-sm font-bold tracking-widest uppercase text-center text-blue-700" />
-            <button onclick="acakToken('${p.id}')" title="Acak" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded text-xs"><i class="fa-solid fa-shuffle"></i></button>
-            <button onclick="simpanToken('${p.id}')" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded text-xs font-medium">Simpan</button>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] text-slate-500 mb-1">Alokasi Waktu (Menit)</label>
+              <input type="number" id="durasiInput_${p.id}" value="${p.durasi_menit}" min="5"
+                     class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs font-semibold text-slate-800" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[10px] text-slate-500 mb-1">Token Aktif</label>
+              <div class="flex items-center gap-1.5">
+                <input type="text" id="tokenInput_${p.id}" value="${p.token}" maxlength="10"
+                       class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs font-bold tracking-widest uppercase text-center text-blue-700" />
+                <button onclick="acakToken('${p.id}')" title="Acak Token" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded text-xs">
+                  <i class="fa-solid fa-shuffle"></i>
+                </button>
+              </div>
+            </div>
           </div>
+          <button onclick="simpanStatusTes('${p.id}')" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2 rounded-lg transition">
+            <i class="fa-solid fa-floppy-disk mr-1"></i> Set / Simpan Sesi Tes
+          </button>
         </div>
       `).join('');
+    }
+
+    async function simpanStatusTes(id) {
+      const tokenVal = document.getElementById(`tokenInput_${id}`).value.trim().toUpperCase();
+      const durasiVal = Number(document.getElementById(`durasiInput_${id}`).value);
+      if (!tokenVal || durasiVal < 5) return alert('Token dan durasi minimal 5 menit harus valid.');
+      const { error } = await db.from('paket_ujian').update({
+        token: tokenVal,
+        durasi_menit: durasiVal,
+        is_active: true
+      }).eq('id', id);
+      if (error) return alert('Gagal menyimpan sesi tes.');
+      alert('Pengaturan Status Tes & Token berhasil disimpan dan diaktifkan!');
+      muatSemuaData();
     }
 
     function renderResetLogin() {
@@ -775,25 +838,36 @@
       const sesiList = ['Sesi 1', 'Sesi 2', 'Sesi 3'];
       cards.innerHTML = sesiList.map(s => {
         const jml = state.pesertaList.filter(p => (p.sesi || 'Sesi 1') === s).length;
+        const aktif = state.pesertaList.filter(p => (p.sesi || 'Sesi 1') === s && p.is_assigned).length;
         return `
           <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100 flex items-center justify-between">
             <div>
               <div class="text-xs font-medium text-slate-500">${s}</div>
               <div class="text-2xl font-bold text-slate-800 mt-1">${jml} <span class="text-xs font-normal text-slate-500">Peserta</span></div>
+              <div class="text-[11px] text-emerald-600 font-medium mt-0.5">${aktif} Aktif (Assigned)</div>
             </div>
             <div class="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-layer-group"></i></div>
           </div>`;
       }).join('');
 
       const dipilih = document.getElementById('filterKelompokSesi').value;
-      const anggota = state.pesertaList.filter(p => (p.sesi || 'Sesi 1') === dipilih);
+      const pageSize = document.getElementById('kelompokPageSize').value;
+      let anggota = state.pesertaList.filter(p => dipilih === 'ALL' || (p.sesi || 'Sesi 1') === dipilih);
+      if (pageSize !== 'ALL') anggota = anggota.slice(0, Number(pageSize));
+
       const tbody = document.getElementById('kelompokTesTableBody');
+      document.getElementById('checkAllKelompok').checked = false;
+
       if (anggota.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada peserta di ${dipilih}.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">Belum ada peserta di kelompok ini.</td></tr>`;
         return;
       }
+
       tbody.innerHTML = anggota.map((p, i) => `
         <tr class="hover:bg-slate-50/70">
+          <td class="py-3 px-4 text-center">
+            <input type="checkbox" class="chk-peserta-kelompok w-4 h-4 accent-blue-600 cursor-pointer" value="${p.id}" />
+          </td>
           <td class="py-3 px-4 text-center text-slate-500">${i + 1}</td>
           <td class="py-3 px-4 font-medium">${p.username}</td>
           <td class="py-3 px-4 font-semibold text-slate-800">${p.nama_lengkap}</td>
@@ -805,7 +879,26 @@
               <option value="Sesi 3" ${p.sesi === 'Sesi 3' ? 'selected' : ''}>Sesi 3</option>
             </select>
           </td>
+          <td class="py-3 px-4 text-center">
+            ${p.is_assigned
+              ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700">Aktif (Assigned)</span>'
+              : '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500">Belum Aktif</span>'}
+          </td>
         </tr>`).join('');
+    }
+
+    function toggleAllKelompok(checked) {
+      document.querySelectorAll('.chk-peserta-kelompok').forEach(cb => cb.checked = checked);
+    }
+
+    async function assignTerpilih(statusAktif) {
+      const checkedIds = [...document.querySelectorAll('.chk-peserta-kelompok:checked')].map(cb => cb.value);
+      if (checkedIds.length === 0) return alert('Silakan centang minimal satu peserta terlebih dahulu.');
+
+      const { error } = await db.from('peserta').update({ is_assigned: statusAktif }).in('id', checkedIds);
+      if (error) return alert('Gagal memperbarui status Assign peserta. Pastikan kolom is_assigned sudah ditambahkan di Supabase.');
+      alert(`${checkedIds.length} peserta berhasil ${statusAktif ? 'diaktifkan (Assign)' : 'dinonaktifkan'}.`);
+      muatSemuaData();
     }
 
     function renderLaporan() {
@@ -857,14 +950,7 @@
     async function acakToken(id) {
       const t = generateRandomToken();
       document.getElementById(`tokenInput_${id}`).value = t;
-      await simpanToken(id);
-    }
-
-    async function simpanToken(id) {
-      const val = document.getElementById(`tokenInput_${id}`).value.trim().toUpperCase();
-      if (!val) return alert('Token tidak boleh kosong.');
-      await db.from('paket_ujian').update({ token: val }).eq('id', id);
-      muatSemuaData();
+      await simpanStatusTes(id);
     }
 
     async function muatBankSoal() {
@@ -965,7 +1051,8 @@
         jenis_kelamin: document.getElementById('pJK').value,
         tanggal_lahir: document.getElementById('pTgl').value,
         kelas: document.getElementById('pKelas').value.trim(),
-        sesi: document.getElementById('pSesi').value
+        sesi: document.getElementById('pSesi').value,
+        is_assigned: false
       });
       if (error) return alert('Gagal menambah peserta: ' + error.message);
       e.target.reset();
@@ -1005,7 +1092,8 @@
             jenis_kelamin: cols[3].trim(),
             tanggal_lahir: cols[4].trim(),
             kelas: cols[5].trim(),
-            sesi: (cols[6] || 'Sesi 1').trim()
+            sesi: (cols[6] || 'Sesi 1').trim(),
+            is_assigned: false
           });
           if (!error) berhasil++;
         }
