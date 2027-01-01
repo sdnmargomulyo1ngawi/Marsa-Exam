@@ -1220,7 +1220,7 @@
       try {
         const opsi = JSON.parse(document.getElementById('soalOpsi').value);
         const kunci = JSON.parse(document.getElementById('soalKunci').value);
-        const { error } = await db.from('bank_soal').insert({
+        const { error } = await db.from('bank_soal').upsert({
           paket_id: paketId,
           nomor_urut: Number(document.getElementById('soalNo').value),
           tipe_soal: document.getElementById('soalTipe').value,
@@ -1229,9 +1229,9 @@
           pertanyaan_html: pertanyaanHtml,
           opsi_jawaban: opsi,
           kunci_jawaban: kunci
-        });
+        }, { onConflict: 'paket_id,nomor_urut' });
         if (error) return alert('Gagal menyimpan soal: ' + error.message);
-        alert('Soal berhasil ditambahkan!');
+        alert('Soal berhasil disimpan!');
         document.getElementById('editorStimulus').innerHTML = '';
         document.getElementById('editorPertanyaan').innerHTML = '';
         muatSemuaData();
@@ -1282,7 +1282,7 @@
           continue;
         }
         try {
-          const { error } = await db.from('bank_soal').insert({
+          const { error } = await db.from('bank_soal').upsert({
             paket_id: paketId,
             nomor_urut: Number(cols[0]),
             tipe_soal: cols[1].trim(),
@@ -1291,7 +1291,7 @@
             opsi_jawaban: JSON.parse(cols[4]),
             kunci_jawaban: JSON.parse(cols[5]),
             bobot_skor: Number(cols[6] || 1)
-          });
+          }, { onConflict: 'paket_id,nomor_urut' });
 
           if (error) {
             gagal++;
@@ -1305,7 +1305,7 @@
         }
       }
 
-      let info = `Impor selesai!\nBerhasil: ${berhasil} soal\nGagal: ${gagal} soal`;
+      let info = `Impor selesai!\nBerhasil / Diperbarui: ${berhasil} soal\nGagal: ${gagal} soal`;
       if (gagal > 0) info += `\n\nPenyebab terakhir:\n${pesanErrorTerakhir}`;
       alert(info);
 
