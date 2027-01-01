@@ -1434,7 +1434,7 @@
     }
 
     // =========================================================================
-    // BANK SOAL: MUAT, EDIT, SIMPAN, HAPUS
+    // BANK SOAL: MUAT, EDIT, SIMPAN, HAPUS, & AUTO-RENUMBERING
     // =========================================================================
     async function muatBankSoal() {
       renderDaftarBankSoalCards();
@@ -1444,6 +1444,9 @@
       if (!paketId) {
         state.bankSoalList = [];
         badge.textContent = '0 Soal';
+        if (!document.getElementById('editSoalId').value) {
+          document.getElementById('soalNo').value = 1;
+        }
         tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Pilih paket ujian terlebih dahulu.</td></tr>';
         return;
       }
@@ -1451,6 +1454,12 @@
       const list = data || [];
       state.bankSoalList = list;
       badge.textContent = `${list.length} Soal`;
+
+      // Jika sedang tidak mode edit, otomatis isi nomor urut berikutnya
+      if (!document.getElementById('editSoalId').value) {
+        document.getElementById('soalNo').value = list.length + 1;
+      }
+
       if (list.length === 0) {
         tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada soal di paket ini. Gunakan tombol Impor Soal CSV atau tambah manual di bawah.</td></tr>';
         return;
@@ -1499,7 +1508,7 @@
 
     function batalEditSoal() {
       document.getElementById('editSoalId').value = '';
-      document.getElementById('soalNo').value = '';
+      document.getElementById('soalNo').value = (state.bankSoalList ? state.bankSoalList.length : 0) + 1;
       document.getElementById('soalBobot').value = '1';
       document.getElementById('editorStimulus').innerHTML = '';
       document.getElementById('editorPertanyaan').innerHTML = '';
@@ -1569,16 +1578,43 @@
       }
 
       if (error) return alert('Gagal menyimpan soal: ' + error.message);
+      await rapikanNomorUrut(paketId);
       alert(editId ? 'Perubahan soal berhasil disimpan!' : 'Soal berhasil disimpan!');
       batalEditSoal();
       muatSemuaData();
     }
 
+    // Merapikan nomor urut soal di database agar selalu 1, 2, 3, ... tanpa bolong
+    async function rapikanNomorUrut(paketId) {
+      if (!paketId) return;
+      const { data } = await db
+        .from('bank_soal')
+        .select('id, nomor_urut')
+        .eq('paket_id', paketId)
+        .order('nomor_urut', { ascending: true });
+
+      const list = data || [];
+      for (let i = 0; i < list.length; i++) {
+        const nomorSeharusnya = i + 1;
+        if (list[i].nomor_urut !== nomorSeharusnya) {
+          await db
+            .from('bank_soal')
+            .update({ nomor_urut: nomorSeharusnya })
+            .eq('id', list[i].id);
+        }
+      }
+    }
+
     async function hapusSoal(id) {
-      if (!confirm('Hapus soal ini?')) return;
+      if (!confirm('Hapus soal ini? Nomor urut soal selanjutnya akan otomatis dirapikan.')) return;
+      const paketId = document.getElementById('selectPaketSoal').value;
+
       await db.from('bank_soal').delete().eq('id', id);
       if (document.getElementById('editSoalId').value === id) batalEditSoal();
-      muatSemuaData();
+
+      // Otomatis rapikan ulang nomor urut (1, 2, 3, ...)
+      await rapikanNomorUrut(paketId);
+      await muatSemuaData();
     }
 
     function downloadTemplateSoal() {
@@ -1674,6 +1710,8 @@
           pesanErrorTerakhir = `Baris ${i + 2} (Format JSON): ${err.message}`;
         }
       }
+
+      await rapikanNomorUrut(paketId);
 
       let info = `Impor selesai!${namaPaketInfo}\nBerhasil / Diperbarui: ${berhasil} soal\nGagal: ${gagal} soal`;
       if (gagal > 0) info += `\n\nPenyebab terakhir:\n${pesanErrorTerakhir}`;
