@@ -552,7 +552,7 @@
           </div>
         </div>
 
-        <!-- Editor Visual Tambah / Edit Soal Manual -->
+        <!-- Editor Visual Tambah / Edit Soal Manual (Tanpa JSON) -->
         <div id="formSoalCard" class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 md:p-6">
           <h2 id="formSoalTitle" class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
             <i class="fa-solid fa-pen-to-square text-blue-600"></i> Tambah Soal Manual (Editor Visual & Gambar)
@@ -568,7 +568,7 @@
               </div>
               <div>
                 <label class="block text-slate-600 font-medium mb-1">Tipe Soal AKM</label>
-                <select id="soalTipe" class="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white">
+                <select id="soalTipe" onchange="gantiTipeSoalForm()" class="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white">
                   <option value="PG_TUNGGAL">Pilihan Ganda Tunggal (PG_TUNGGAL)</option>
                   <option value="PG_KOMPLEKS">Pilihan Ganda Kompleks (PG_KOMPLEKS)</option>
                   <option value="BENAR_SALAH">Tabel Benar/Salah (BENAR_SALAH)</option>
@@ -634,15 +634,21 @@
 
             <input type="file" id="hiddenImageUpload" accept="image/png, image/jpeg, image/jpg" class="hidden" onchange="handleImageUpload(event)" />
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-slate-600 font-medium mb-1">Opsi Jawaban (Format JSON)</label>
-                <textarea id="soalOpsi" rows="4" required class="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono text-[11px]">[{"kode":"A","teks":"Opsi A"},{"kode":"B","teks":"Opsi B"}]</textarea>
+            <!-- Form Opsi Jawaban & Kunci Jawaban Visual (Tanpa JSON) -->
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <label class="text-slate-700 font-semibold text-xs">
+                  Opsi Jawaban & Kunci Jawaban
+                </label>
+                <button type="button" onclick="tambahBarisOpsi()"
+                        class="bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold px-3 py-1 rounded-lg transition">
+                  <i class="fa-solid fa-plus mr-1"></i> Tambah Baris
+                </button>
               </div>
-              <div>
-                <label class="block text-slate-600 font-medium mb-1">Kunci Jawaban (Format JSON)</label>
-                <textarea id="soalKunci" rows="4" required placeholder='"A" atau ["A","B"] atau {"P1":"BENAR"}' class="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono text-[11px]">"A"</textarea>
-              </div>
+              <p id="opsiHelperText" class="text-[11px] text-slate-500">
+                Ketik teks opsi jawaban, lalu klik <strong>bulatan</strong> di kiri untuk memilih 1 kunci jawaban benar.
+              </p>
+              <div id="dynamicOpsiContainer" class="space-y-2"></div>
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
@@ -774,6 +780,125 @@
       editor.focus();
       const imgHtml = `<img src="${url.trim()}" alt="Gambar Soal" style="max-width:100%; height:auto;" /><p></p>`;
       document.execCommand('insertHTML', false, imgHtml);
+    }
+
+    // =========================================================================
+    // FORM EDITOR OPSI & KUNCI VISUAL (TANPA JSON)
+    // =========================================================================
+    let formOpsiData = [
+      { kode: 'A', teks: '' },
+      { kode: 'B', teks: '' },
+      { kode: 'C', teks: '' },
+      { kode: 'D', teks: '' }
+    ];
+    let formKunciData = 'A';
+
+    function getKodeOpsi(tipe, idx) {
+      if (tipe === 'BENAR_SALAH') return 'P' + (idx + 1);
+      return String.fromCharCode(65 + idx); // A, B, C, D, E...
+    }
+
+    function gantiTipeSoalForm() {
+      const tipe = document.getElementById('soalTipe').value;
+      const helper = document.getElementById('opsiHelperText');
+
+      if (tipe === 'PG_TUNGGAL') {
+        helper.innerHTML = 'Ketik teks opsi jawaban, lalu klik <strong>bulatan</strong> di kiri untuk memilih 1 kunci jawaban benar.';
+        formKunciData = 'A';
+      } else if (tipe === 'PG_KOMPLEKS') {
+        helper.innerHTML = 'Ketik teks opsi jawaban, lalu <strong>centang</strong> satu atau lebih kunci jawaban benar.';
+        formKunciData = [];
+      } else {
+        helper.innerHTML = 'Ketik pernyataan pada tiap baris, lalu pilih kunci <strong>Benar</strong> atau <strong>Salah</strong>.';
+        formKunciData = {};
+      }
+
+      formOpsiData = formOpsiData.map((o, i) => ({
+        kode: getKodeOpsi(tipe, i),
+        teks: o.teks || ''
+      }));
+      renderOpsiVisual();
+    }
+
+    function renderOpsiVisual() {
+      const tipe = document.getElementById('soalTipe').value;
+      const container = document.getElementById('dynamicOpsiContainer');
+
+      container.innerHTML = formOpsiData.map((op, i) => {
+        const kode = getKodeOpsi(tipe, i);
+        op.kode = kode;
+        const safeTeks = (op.teks || '').replace(/"/g, '&quot;');
+
+        if (tipe === 'BENAR_SALAH') {
+          const val = (formKunciData && formKunciData[kode]) || 'BENAR';
+          return `
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-white border border-slate-200 rounded-lg p-2">
+              <span class="w-9 text-center font-bold text-xs text-slate-600 bg-slate-100 py-1.5 rounded shrink-0">${kode}</span>
+              <input type="text" value="${safeTeks}" oninput="formOpsiData[${i}].teks = this.value"
+                     placeholder="Tulis pernyataan ${i + 1}..."
+                     class="flex-1 min-w-[180px] border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <div class="flex items-center gap-3 px-2 shrink-0 text-xs">
+                <label class="flex items-center gap-1 cursor-pointer">
+                  <input type="radio" name="kunci_bs_${kode}" ${val === 'BENAR' ? 'checked' : ''}
+                         onchange="formKunciData['${kode}'] = 'BENAR'" class="accent-emerald-600" />
+                  <span class="font-medium text-emerald-700">Benar</span>
+                </label>
+                <label class="flex items-center gap-1 cursor-pointer">
+                  <input type="radio" name="kunci_bs_${kode}" ${val === 'SALAH' ? 'checked' : ''}
+                         onchange="formKunciData['${kode}'] = 'SALAH'" class="accent-red-600" />
+                  <span class="font-medium text-red-700">Salah</span>
+                </label>
+              </div>
+              <button type="button" onclick="hapusBarisOpsi(${i})" title="Hapus baris"
+                      class="text-red-500 hover:bg-red-50 px-2 py-1 rounded text-xs">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>`;
+        }
+
+        const isChecked = tipe === 'PG_TUNGGAL'
+          ? formKunciData === kode
+          : Array.isArray(formKunciData) && formKunciData.includes(kode);
+
+        return `
+          <div class="flex items-center gap-2 bg-white border ${isChecked ? 'border-emerald-400 bg-emerald-50/40' : 'border-slate-200'} rounded-lg p-2">
+            <label title="Tandai sebagai kunci jawaban benar" class="flex items-center justify-center pl-1 cursor-pointer shrink-0">
+              ${tipe === 'PG_TUNGGAL'
+                ? `<input type="radio" name="kunci_pg_tunggal" ${isChecked ? 'checked' : ''} onchange="formKunciData='${kode}'; renderOpsiVisual();" class="w-4 h-4 accent-emerald-600 cursor-pointer" />`
+                : `<input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleKunciKompleks('${kode}', this.checked)" class="w-4 h-4 accent-emerald-600 cursor-pointer" />`
+              }
+            </label>
+            <span class="w-7 h-7 flex items-center justify-center font-bold text-xs rounded shrink-0 ${isChecked ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}">${kode}</span>
+            <input type="text" value="${safeTeks}" oninput="formOpsiData[${i}].teks = this.value"
+                   placeholder="Tulis teks opsi ${kode}..."
+                   class="flex-1 border border-slate-200 rounded px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button type="button" onclick="hapusBarisOpsi(${i})" title="Hapus opsi"
+                    class="text-red-500 hover:bg-red-50 px-2 py-1 rounded text-xs">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>`;
+      }).join('');
+    }
+
+    function toggleKunciKompleks(kode, checked) {
+      if (!Array.isArray(formKunciData)) formKunciData = [];
+      if (checked && !formKunciData.includes(kode)) formKunciData.push(kode);
+      if (!checked) formKunciData = formKunciData.filter(k => k !== kode);
+      renderOpsiVisual();
+    }
+
+    function tambahBarisOpsi() {
+      const tipe = document.getElementById('soalTipe').value;
+      const kodeBaru = getKodeOpsi(tipe, formOpsiData.length);
+      formOpsiData.push({ kode: kodeBaru, teks: '' });
+      if (tipe === 'BENAR_SALAH') formKunciData[kodeBaru] = 'BENAR';
+      renderOpsiVisual();
+    }
+
+    function hapusBarisOpsi(idx) {
+      if (formOpsiData.length <= 2) return alert('Minimal harus ada 2 opsi/pernyataan.');
+      formOpsiData.splice(idx, 1);
+      renderOpsiVisual();
     }
 
     // =========================================================================
@@ -1310,8 +1435,12 @@
       document.getElementById('soalBobot').value = soal.bobot_skor;
       document.getElementById('editorStimulus').innerHTML = soal.stimulus_html || '';
       document.getElementById('editorPertanyaan').innerHTML = soal.pertanyaan_html || '';
-      document.getElementById('soalOpsi').value = JSON.stringify(soal.opsi_jawaban, null, 2);
-      document.getElementById('soalKunci').value = JSON.stringify(soal.kunci_jawaban);
+
+      formOpsiData = Array.isArray(soal.opsi_jawaban)
+        ? soal.opsi_jawaban.map(o => ({ kode: o.kode, teks: o.teks || '' }))
+        : [{ kode: 'A', teks: '' }, { kode: 'B', teks: '' }];
+      formKunciData = soal.kunci_jawaban;
+      renderOpsiVisual();
 
       document.getElementById('formSoalTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Edit Soal Nomor ${soal.nomor_urut}`;
       document.getElementById('btnSimpanSoal').innerHTML = `<i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Perubahan`;
@@ -1327,8 +1456,16 @@
       document.getElementById('soalBobot').value = '1';
       document.getElementById('editorStimulus').innerHTML = '';
       document.getElementById('editorPertanyaan').innerHTML = '';
-      document.getElementById('soalOpsi').value = '[{"kode":"A","teks":"Opsi A"},{"kode":"B","teks":"Opsi B"}]';
-      document.getElementById('soalKunci').value = '"A"';
+
+      formOpsiData = [
+        { kode: 'A', teks: '' },
+        { kode: 'B', teks: '' },
+        { kode: 'C', teks: '' },
+        { kode: 'D', teks: '' }
+      ];
+      const tipe = document.getElementById('soalTipe').value;
+      formKunciData = tipe === 'PG_TUNGGAL' ? 'A' : (tipe === 'PG_KOMPLEKS' ? [] : {});
+      renderOpsiVisual();
 
       document.getElementById('formSoalTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-blue-600"></i> Tambah Soal Manual (Editor Visual & Gambar)`;
       document.getElementById('btnSimpanSoal').innerHTML = `<i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Soal`;
@@ -1342,38 +1479,52 @@
       if (!paketId) return alert('Pilih paket soal terlebih dahulu.');
 
       const editId = document.getElementById('editSoalId').value;
+      const tipe = document.getElementById('soalTipe').value;
       const stimulusHtml = document.getElementById('editorStimulus').innerHTML.trim();
       const pertanyaanHtml = document.getElementById('editorPertanyaan').innerHTML.trim();
       if (!pertanyaanHtml) return alert('Pertanyaan kanan tidak boleh kosong.');
 
-      try {
-        const opsi = JSON.parse(document.getElementById('soalOpsi').value);
-        const kunci = JSON.parse(document.getElementById('soalKunci').value);
-        const payload = {
-          paket_id: paketId,
-          nomor_urut: Number(document.getElementById('soalNo').value),
-          tipe_soal: document.getElementById('soalTipe').value,
-          bobot_skor: Number(document.getElementById('soalBobot').value),
-          stimulus_html: stimulusHtml,
-          pertanyaan_html: pertanyaanHtml,
-          opsi_jawaban: opsi,
-          kunci_jawaban: kunci
-        };
-
-        let error;
-        if (editId) {
-          ({ error } = await db.from('bank_soal').update(payload).eq('id', editId));
-        } else {
-          ({ error } = await db.from('bank_soal').upsert(payload, { onConflict: 'paket_id,nomor_urut' }));
-        }
-
-        if (error) return alert('Gagal menyimpan soal: ' + error.message);
-        alert(editId ? 'Perubahan soal berhasil disimpan!' : 'Soal berhasil disimpan!');
-        batalEditSoal();
-        muatSemuaData();
-      } catch (err) {
-        alert('Format JSON pada Opsi atau Kunci tidak valid.');
+      const opsiValid = formOpsiData.map((o, i) => ({
+        kode: getKodeOpsi(tipe, i),
+        teks: (o.teks || '').trim()
+      }));
+      if (opsiValid.some(o => o.teks === '')) {
+        return alert('Mohon lengkapi semua teks opsi/pernyataan (atau hapus baris yang kosong).');
       }
+
+      let kunciFinal = formKunciData;
+      if (tipe === 'PG_TUNGGAL' && !kunciFinal) return alert('Pilih satu kunci jawaban benar.');
+      if (tipe === 'PG_KOMPLEKS' && (!Array.isArray(kunciFinal) || kunciFinal.length === 0)) {
+        return alert('Centang minimal satu kunci jawaban benar.');
+      }
+      if (tipe === 'BENAR_SALAH') {
+        const obj = {};
+        opsiValid.forEach(o => { obj[o.kode] = (formKunciData && formKunciData[o.kode]) || 'BENAR'; });
+        kunciFinal = obj;
+      }
+
+      const payload = {
+        paket_id: paketId,
+        nomor_urut: Number(document.getElementById('soalNo').value),
+        tipe_soal: tipe,
+        bobot_skor: Number(document.getElementById('soalBobot').value),
+        stimulus_html: stimulusHtml,
+        pertanyaan_html: pertanyaanHtml,
+        opsi_jawaban: opsiValid,
+        kunci_jawaban: kunciFinal
+      };
+
+      let error;
+      if (editId) {
+        ({ error } = await db.from('bank_soal').update(payload).eq('id', editId));
+      } else {
+        ({ error } = await db.from('bank_soal').upsert(payload, { onConflict: 'paket_id,nomor_urut' }));
+      }
+
+      if (error) return alert('Gagal menyimpan soal: ' + error.message);
+      alert(editId ? 'Perubahan soal berhasil disimpan!' : 'Soal berhasil disimpan!');
+      batalEditSoal();
+      muatSemuaData();
     }
 
     async function hapusSoal(id) {
@@ -1655,6 +1806,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      renderOpsiVisual();
       muatSemuaData();
       toggleAutoRefresh();
     });
