@@ -487,20 +487,39 @@
           <div id="daftarBankSoalCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
         </div>
 
-        <!-- Bar Pemilihan Paket Aktif & Impor CSV -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <label class="text-xs font-semibold text-slate-700">Kelola Paket Soal:</label>
-            <select id="selectPaketSoal" onchange="muatBankSoal()" class="border border-slate-200 rounded-lg px-3 py-2 text-xs bg-white min-w-[240px]"></select>
+        <!-- Bar Pemilihan Paket Aktif, Isian Mapel/Kelas & Impor CSV -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <label class="text-xs font-semibold text-slate-700">Kelola Paket Soal:</label>
+              <select id="selectPaketSoal" onchange="muatBankSoal()" class="border border-slate-200 rounded-lg px-3 py-2 text-xs bg-white min-w-[240px]"></select>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="downloadTemplateSoal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-lg transition">
+                <i class="fa-solid fa-download mr-1"></i> Template CSV
+              </button>
+              <label class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">
+                <i class="fa-solid fa-upload mr-1"></i> Impor Soal CSV
+                <input type="file" accept=".csv" onchange="imporSoalCSV(event)" class="hidden" />
+              </label>
+            </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button onclick="downloadTemplateSoal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-lg transition">
-              <i class="fa-solid fa-download mr-1"></i> Template CSV
-            </button>
-            <label class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition cursor-pointer">
-              <i class="fa-solid fa-upload mr-1"></i> Impor Soal CSV
-              <input type="file" accept=".csv" onchange="imporSoalCSV(event)" class="hidden" />
-            </label>
+
+          <!-- Isian Nama Mapel, Kelas & Jenjang sebelum Impor CSV -->
+          <div class="bg-blue-50/70 border border-blue-100 rounded-lg p-3.5">
+            <div class="text-[11px] font-semibold text-blue-800 mb-2">
+              <i class="fa-solid fa-tags mr-1"></i> Identitas Paket Soal Baru (Opsional — isi jika ingin membuat paket baru otomatis saat klik Impor Soal CSV)
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
+              <input type="text" id="importNamaMapel" placeholder="Nama Mapel (cth: IPAS, Bahasa Indonesia)" class="border border-blue-200 bg-white rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <input type="text" id="importKelas" placeholder="Kelas (cth: Kelas 4-A, Kelas 6)" class="border border-blue-200 bg-white rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <select id="importJenjang" class="border border-blue-200 bg-white rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="SD/MI/Sederajat">SD/MI/Sederajat</option>
+                <option value="SMP/MTs/Sederajat">SMP/MTs/Sederajat</option>
+                <option value="SMA/MA/SMK/MAK/Sederajat">SMA/MA/SMK/MAK/Sederajat</option>
+              </select>
+            </div>
+            <p class="text-[10px] text-slate-500 mt-1.5">* Jika Nama Mapel dikosongkan, soal CSV akan dimasukkan/diperbarui ke paket yang sedang dipilih pada dropdown <strong>Kelola Paket Soal</strong> di atas.</p>
           </div>
         </div>
 
@@ -785,7 +804,8 @@
       if (state.paketList.length > 0) {
         selPaket.innerHTML = state.paketList.map(p => {
           const jml = state.soalCountMap[p.id] || 0;
-          return `<option value="${p.id}">${p.nama_paket} (${jml} soal)</option>`;
+          const st = p.is_active ? 'Aktif' : 'Nonaktif';
+          return `<option value="${p.id}">${p.nama_paket} (${jml} soal • ${st})</option>`;
         }).join('');
         if (prevVal && state.paketList.some(p => p.id === prevVal)) {
           selPaket.value = prevVal;
@@ -859,22 +879,43 @@
     function renderDaftarBankSoalCards() {
       const box = document.getElementById('daftarBankSoalCards');
       if (state.paketList.length === 0) {
-        box.innerHTML = '<div class="text-slate-400 col-span-full">Belum ada paket bank soal. Tambahkan paket baru melalui menu Status Tes.</div>';
+        box.innerHTML = '<div class="text-slate-400 col-span-full">Belum ada paket bank soal. Tambahkan paket baru melalui menu Status Tes atau langsung impor CSV di bawah.</div>';
         return;
       }
       const aktifId = document.getElementById('selectPaketSoal').value;
       box.innerHTML = state.paketList.map(p => {
         const jml = state.soalCountMap[p.id] || 0;
         const isSelected = p.id === aktifId;
+        const safeNama = (p.nama_paket || '').replace(/'/g, "\\'");
         return `
-          <div class="border ${isSelected ? 'border-blue-500 bg-blue-50/60' : 'border-slate-200 bg-white'} rounded-lg p-3.5 flex items-center justify-between gap-3 transition">
-            <div class="min-w-0">
-              <div class="font-bold text-slate-800 truncate">${p.nama_paket}</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">${p.jenjang} • ${jml > 0 ? `<span class="text-emerald-600 font-semibold">${jml} Soal Siap</span>` : '<span class="text-amber-600 font-semibold">0 Soal (Kosong)</span>'}</div>
+          <div class="border ${isSelected ? 'border-blue-500 bg-blue-50/50' : 'border-slate-200 bg-white'} rounded-lg p-3.5 flex flex-col justify-between gap-3 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-800 truncate">${p.nama_paket}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">
+                  ${p.jenjang} • ${jml > 0 ? `<span class="text-emerald-600 font-semibold">${jml} Soal Siap</span>` : '<span class="text-amber-600 font-semibold">0 Soal</span>'}
+                </div>
+              </div>
+              <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-semibold ${p.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                ${p.is_active ? 'Aktif' : 'Nonaktif'}
+              </span>
             </div>
-            <button onclick="pilihDanKelolaPaket('${p.id}')" class="shrink-0 ${isSelected ? 'bg-blue-600 text-white' : 'bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700'} text-[11px] font-semibold px-3 py-1.5 rounded-lg transition">
-              ${isSelected ? 'Dibuka' : 'Pilih'}
-            </button>
+
+            <div class="flex items-center gap-1.5 pt-2 border-t border-slate-100">
+              <button onclick="pilihDanKelolaPaket('${p.id}')" class="flex-1 ${isSelected ? 'bg-blue-600 text-white' : 'bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700'} text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition">
+                ${isSelected ? 'Dibuka' : 'Pilih'}
+              </button>
+              <button onclick="toggleAktifPaket('${p.id}', ${!p.is_active})"
+                      title="${p.is_active ? 'Nonaktifkan Paket Soal' : 'Aktifkan Paket Soal'}"
+                      class="${p.is_active ? 'bg-amber-100 hover:bg-amber-200 text-amber-800' : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800'} text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition">
+                <i class="fa-solid ${p.is_active ? 'fa-ban' : 'fa-check'} mr-1"></i>${p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+              </button>
+              <button onclick="hapusPaket('${p.id}', '${safeNama}')"
+                      title="Hapus Paket Soal"
+                      class="bg-red-50 hover:bg-red-600 text-red-600 hover:text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
           </div>
         `;
       }).join('');
@@ -967,6 +1008,7 @@
       }
       container.innerHTML = state.paketList.map(p => {
         const jml = state.soalCountMap[p.id] || 0;
+        const safeNama = (p.nama_paket || '').replace(/'/g, "\\'");
         return `
           <div class="border border-slate-200 rounded-lg p-4 bg-slate-50/70 flex flex-col gap-3">
             <div class="flex items-start justify-between gap-2">
@@ -977,9 +1019,14 @@
                   <span class="font-semibold ${jml > 0 ? 'text-emerald-600' : 'text-amber-600'}">${jml} Soal Tersedia</span>
                 </div>
               </div>
-              <button onclick="toggleAktifPaket('${p.id}', ${!p.is_active})" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold cursor-pointer ${p.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
-                ${p.is_active ? 'Aktif' : 'Nonaktif'}
-              </button>
+              <div class="flex items-center gap-1.5">
+                <button onclick="toggleAktifPaket('${p.id}', ${!p.is_active})" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold cursor-pointer ${p.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                  ${p.is_active ? 'Aktif' : 'Nonaktif'}
+                </button>
+                <button onclick="hapusPaket('${p.id}', '${safeNama}')" title="Hapus Paket" class="text-red-500 hover:text-red-700 px-1">
+                  <i class="fa-solid fa-trash text-xs"></i>
+                </button>
+              </div>
             </div>
             <div class="grid grid-cols-3 gap-2">
               <div>
@@ -1164,7 +1211,18 @@
     }
 
     async function toggleAktifPaket(id, val) {
-      await db.from('paket_ujian').update({ is_active: val }).eq('id', id);
+      const { error } = await db.from('paket_ujian').update({ is_active: val }).eq('id', id);
+      if (error) return alert('Gagal mengubah status paket: ' + error.message);
+      muatSemuaData();
+    }
+
+    async function hapusPaket(id, nama) {
+      if (!confirm(`Yakin ingin menghapus paket soal "${nama}"?\nSeluruh butir soal di dalam paket ini juga akan ikut terhapus.`)) return;
+      // Hapus butir soal terkait terlebih dahulu (antisipasi jika foreign key tidak cascade)
+      await db.from('bank_soal').delete().eq('paket_id', id);
+      const { error } = await db.from('paket_ujian').delete().eq('id', id);
+      if (error) return alert('Gagal menghapus paket soal: ' + error.message);
+      alert(`Paket soal "${nama}" berhasil dihapus.`);
       muatSemuaData();
     }
 
@@ -1254,9 +1312,45 @@
 
     async function imporSoalCSV(e) {
       const file = e.target.files[0];
-      const paketId = document.getElementById('selectPaketSoal').value;
-      if (!file || !paketId) {
-        alert('Pilih paket soal dan file CSV terlebih dahulu.');
+      if (!file) {
+        e.target.value = '';
+        return;
+      }
+
+      // Cek apakah proktor mengisi identitas paket soal baru (Nama Mapel / Kelas)
+      const namaMapelBaru = document.getElementById('importNamaMapel').value.trim();
+      const kelasBaru = document.getElementById('importKelas').value.trim();
+      const jenjangBaru = document.getElementById('importJenjang').value;
+
+      let paketId = document.getElementById('selectPaketSoal').value;
+      let namaPaketInfo = '';
+
+      if (namaMapelBaru) {
+        const namaPaketFinal = kelasBaru ? `${namaMapelBaru} - ${kelasBaru}` : namaMapelBaru;
+        const { data: paketBaru, error: errPaket } = await db
+          .from('paket_ujian')
+          .insert({
+            jenjang: jenjangBaru,
+            jenis_mapel: 'Mata Pelajaran Wajib',
+            nama_paket: namaPaketFinal,
+            durasi_menit: 75,
+            token: generateRandomToken(),
+            is_active: true
+          })
+          .select()
+          .single();
+
+        if (errPaket || !paketBaru) {
+          alert('Gagal membuat paket soal baru: ' + (errPaket ? errPaket.message : 'Error tidak diketahui'));
+          e.target.value = '';
+          return;
+        }
+        paketId = paketBaru.id;
+        namaPaketInfo = `\nPaket Baru Dibuat: ${namaPaketFinal}`;
+      }
+
+      if (!paketId) {
+        alert('Pilih paket soal atau isi Nama Mapel terlebih dahulu.');
         e.target.value = '';
         return;
       }
@@ -1305,12 +1399,20 @@
         }
       }
 
-      let info = `Impor selesai!\nBerhasil / Diperbarui: ${berhasil} soal\nGagal: ${gagal} soal`;
+      let info = `Impor selesai!${namaPaketInfo}\nBerhasil / Diperbarui: ${berhasil} soal\nGagal: ${gagal} soal`;
       if (gagal > 0) info += `\n\nPenyebab terakhir:\n${pesanErrorTerakhir}`;
       alert(info);
 
+      if (namaMapelBaru) {
+        document.getElementById('importNamaMapel').value = '';
+        document.getElementById('importKelas').value = '';
+      }
       e.target.value = '';
-      muatSemuaData();
+      await muatSemuaData();
+      if (paketId) {
+        document.getElementById('selectPaketSoal').value = paketId;
+        muatBankSoal();
+      }
     }
 
     async function tambahPesertaManual(e) {
