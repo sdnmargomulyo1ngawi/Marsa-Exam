@@ -188,7 +188,7 @@
         </button>
 
         <div class="mt-5 pt-3 border-t border-slate-100 text-[11px] text-slate-400">
-          Copyright &copy; 2026 SDN Margomulyo 1 Ngawi. All rights reserved.
+          Copyright &copy; 2027 SDN Margomulyo 1 Ngawi. All rights reserved.
         </div>
       </div>
     </div>
@@ -558,14 +558,30 @@
       const selJenis = document.getElementById('selectJenisMapel');
       const selMapel = document.getElementById('selectMapel');
 
-      const jenjangUnik = [...new Set(data.map(p => p.jenjang))];
+      // Daftar jenjang default + jenjang dari database (tanpa duplikat)
+      const jenjangDefault = ['SD/MI/Sederajat', 'SMP/MTs/Sederajat', 'SMA/MA/SMK/MAK/Sederajat'];
+      const jenjangDariDB = data.map(p => p.jenjang).filter(Boolean);
+      const jenjangUnik = [...new Set([...jenjangDefault, ...jenjangDariDB])];
+
       selJenjang.innerHTML = jenjangUnik.map(j => `<option value="${j}">${j}</option>`).join('');
 
-      const jenisUnik = [...new Set(data.map(p => p.jenis_mapel))];
-      selJenis.innerHTML = jenisUnik.map(j => `<option value="${j}">${j}</option>`).join('');
+      const updateFilterMapel = () => {
+        const jDipilih = selJenjang.value;
+        const paketSesuai = data.filter(p => p.jenjang === jDipilih);
 
-      selMapel.innerHTML = '<option value="">Pilih mata pelajaran...</option>' +
-        data.map(p => `<option value="${p.id}">${p.nama_paket}</option>`).join('');
+        const jenisUnik = [...new Set(paketSesuai.map(p => p.jenis_mapel))];
+        selJenis.innerHTML = jenisUnik.length > 0
+          ? jenisUnik.map(j => `<option value="${j}">${j}</option>`).join('')
+          : '<option value="">Belum ada jenis mapel</option>';
+
+        selMapel.innerHTML = paketSesuai.length > 0
+          ? '<option value="">Pilih mata pelajaran...</option>' +
+            paketSesuai.map(p => `<option value="${p.id}">${p.nama_paket}</option>`).join('')
+          : '<option value="">Belum ada paket ujian di jenjang ini</option>';
+      };
+
+      selJenjang.onchange = updateFilterMapel;
+      updateFilterMapel();
     }
 
     function goToLogin() {
