@@ -244,9 +244,9 @@
 
       <!-- ============ 3. DAFTAR PESERTA ============ -->
       <section id="sec-daftar-peserta" class="panel-section space-y-6">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 md:p-6">
+        <div id="formPesertaCard" class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 md:p-6">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 class="text-sm font-bold text-slate-800">Tambah Peserta / Impor Massal CSV</h2>
+            <h2 id="formPesertaTitle" class="text-sm font-bold text-slate-800">Tambah Peserta / Impor Massal CSV</h2>
             <div class="flex items-center gap-2">
               <button onclick="downloadTemplatePeserta()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3.5 py-1.5 rounded-lg transition">
                 <i class="fa-solid fa-download mr-1"></i> Template CSV
@@ -258,7 +258,8 @@
             </div>
           </div>
 
-          <form onsubmit="tambahPesertaManual(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <form onsubmit="simpanPesertaForm(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <input type="hidden" id="editPesertaId" value="" />
             <input type="text" id="pUser" required placeholder="Username" class="border border-slate-200 rounded-lg px-3 py-2" />
             <input type="text" id="pPass" required placeholder="Password" class="border border-slate-200 rounded-lg px-3 py-2" />
             <input type="text" id="pNama" required placeholder="Nama Lengkap" class="border border-slate-200 rounded-lg px-3 py-2" />
@@ -273,9 +274,14 @@
               <option value="Sesi 2">Sesi 2</option>
               <option value="Sesi 3">Sesi 3</option>
             </select>
-            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-4 py-2 transition">
-              Simpan Peserta
-            </button>
+            <div class="flex items-center gap-2">
+              <button type="submit" id="btnSimpanPeserta" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-4 py-2 transition">
+                Simpan Peserta
+              </button>
+              <button type="button" id="btnBatalEditPeserta" onclick="batalEditPeserta()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-lg px-3 py-2 transition">
+                Batal
+              </button>
+            </div>
           </form>
         </div>
 
@@ -287,12 +293,13 @@
                 <tr>
                   <th class="py-3 px-4 w-12 text-center">No</th>
                   <th class="py-3 px-4">Username</th>
+                  <th class="py-3 px-4">Password</th>
                   <th class="py-3 px-4">Nama Lengkap</th>
                   <th class="py-3 px-4">L/P</th>
                   <th class="py-3 px-4">Kelas</th>
                   <th class="py-3 px-4">Sesi</th>
                   <th class="py-3 px-4 text-center">Status Login</th>
-                  <th class="py-3 px-4 text-center">Aksi</th>
+                  <th class="py-3 px-4 text-center w-32">Aksi</th>
                 </tr>
               </thead>
               <tbody id="pesertaTableBody" class="divide-y divide-slate-100"></tbody>
@@ -537,7 +544,7 @@
                   <th class="py-3 px-4 w-36">Tipe</th>
                   <th class="py-3 px-4">Pertanyaan (Ringkas)</th>
                   <th class="py-3 px-4 w-28 text-center">Kunci</th>
-                  <th class="py-3 px-4 w-20 text-center">Aksi</th>
+                  <th class="py-3 px-4 w-32 text-center">Aksi</th>
                 </tr>
               </thead>
               <tbody id="bankSoalTableBody" class="divide-y divide-slate-100"></tbody>
@@ -545,13 +552,15 @@
           </div>
         </div>
 
-        <!-- Editor Visual Tambah Soal Manual -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 md:p-6">
-          <h2 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
+        <!-- Editor Visual Tambah / Edit Soal Manual -->
+        <div id="formSoalCard" class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 md:p-6">
+          <h2 id="formSoalTitle" class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
             <i class="fa-solid fa-pen-to-square text-blue-600"></i> Tambah Soal Manual (Editor Visual & Gambar)
           </h2>
 
-          <form onsubmit="tambahSoalManual(event)" class="space-y-4 text-xs">
+          <form onsubmit="simpanSoalManual(event)" class="space-y-4 text-xs">
+            <input type="hidden" id="editSoalId" value="" />
+
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
                 <label class="block text-slate-600 font-medium mb-1">Nomor Urut</label>
@@ -628,17 +637,20 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
                 <label class="block text-slate-600 font-medium mb-1">Opsi Jawaban (Format JSON)</label>
-                <textarea id="soalOpsi" rows="2" required class="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono text-[11px]">[{"kode":"A","teks":"Opsi A"},{"kode":"B","teks":"Opsi B"}]</textarea>
+                <textarea id="soalOpsi" rows="4" required class="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono text-[11px]">[{"kode":"A","teks":"Opsi A"},{"kode":"B","teks":"Opsi B"}]</textarea>
               </div>
               <div>
                 <label class="block text-slate-600 font-medium mb-1">Kunci Jawaban (Format JSON)</label>
-                <textarea id="soalKunci" rows="2" required placeholder='"A" atau ["A","B"] atau {"P1":"BENAR"}' class="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono text-[11px]">"A"</textarea>
+                <textarea id="soalKunci" rows="4" required placeholder='"A" atau ["A","B"] atau {"P1":"BENAR"}' class="w-full border border-slate-200 rounded-lg px-3 py-2 font-mono text-[11px]">"A"</textarea>
               </div>
             </div>
 
-            <div class="flex items-center gap-3">
-              <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-lg transition">
+            <div class="flex flex-wrap items-center gap-3">
+              <button type="submit" id="btnSimpanSoal" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-lg transition">
                 <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Soal
+              </button>
+              <button type="button" id="btnBatalEditSoal" onclick="batalEditSoal()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold px-4 py-2.5 rounded-lg transition">
+                Batal Edit
               </button>
               <span class="text-[11px] text-slate-400">Tip: Gambar JPG/PNG maks. 500 KB agar loading siswa tetap cepat.</span>
             </div>
@@ -662,6 +674,7 @@
       paketList: [],
       pesertaList: [],
       sesiList: [],
+      bankSoalList: [],
       soalCountMap: {},
       rows: [],
       refreshTimer: null,
@@ -693,6 +706,7 @@
 
     function pilihDanKelolaPaket(paketId) {
       document.getElementById('selectPaketSoal').value = paketId;
+      batalEditSoal();
       muatBankSoal();
     }
 
@@ -789,7 +803,6 @@
       state.pesertaList = resPeserta.data || [];
       state.sesiList = resSesi.data || [];
 
-      // Hitung jumlah soal per paket
       state.soalCountMap = {};
       (resAllSoal.data || []).forEach(s => {
         state.soalCountMap[s.paket_id] = (state.soalCountMap[s.paket_id] || 0) + 1;
@@ -798,7 +811,6 @@
       const paketMap = {};
       state.paketList.forEach(p => { paketMap[p.id] = p.nama_paket; });
 
-      // Isi dropdown Pilih Paket Soal dan pastikan ada yang terpilih otomatis
       const selPaket = document.getElementById('selectPaketSoal');
       const prevVal = selPaket.value;
       if (state.paketList.length > 0) {
@@ -974,13 +986,16 @@
     function renderTabelPeserta() {
       const tbody = document.getElementById('pesertaTableBody');
       if (state.pesertaList.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-400">Belum ada peserta terdaftar.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="py-6 text-center text-slate-400">Belum ada peserta terdaftar.</td></tr>';
         return;
       }
-      tbody.innerHTML = state.pesertaList.map((p, i) => `
+      tbody.innerHTML = state.pesertaList.map((p, i) => {
+        const safeNama = (p.nama_lengkap || '').replace(/'/g, "\\'");
+        return `
         <tr class="hover:bg-slate-50/70">
           <td class="py-3 px-4 text-center text-slate-500">${i + 1}</td>
           <td class="py-3 px-4 font-medium">${p.username}</td>
+          <td class="py-3 px-4 font-mono text-slate-700">${p.password || '-'}</td>
           <td class="py-3 px-4 font-semibold text-slate-800">${p.nama_lengkap}</td>
           <td class="py-3 px-4 text-slate-600">${p.jenis_kelamin || '-'}</td>
           <td class="py-3 px-4 text-slate-600">${p.kelas || '-'}</td>
@@ -996,8 +1011,16 @@
               ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700">Aktif</span>'
               : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500">Belum</span>'}
           </td>
-          <td class="py-3 px-4 text-center"><button onclick="hapusPeserta('${p.id}','${p.nama_lengkap}')" class="text-red-600 hover:underline font-medium">Hapus</button></td>
-        </tr>`).join('');
+          <td class="py-3 px-4 text-center whitespace-nowrap">
+            <button onclick="editPeserta('${p.id}')" class="text-blue-600 hover:underline font-medium mr-2.5">
+              <i class="fa-solid fa-pen-to-square mr-0.5"></i> Edit
+            </button>
+            <button onclick="hapusPeserta('${p.id}','${safeNama}')" class="text-red-600 hover:underline font-medium">
+              <i class="fa-solid fa-trash mr-0.5"></i> Hapus
+            </button>
+          </td>
+        </tr>`;
+      }).join('');
     }
 
     function renderTokenCards() {
@@ -1218,7 +1241,6 @@
 
     async function hapusPaket(id, nama) {
       if (!confirm(`Yakin ingin menghapus paket soal "${nama}"?\nSeluruh butir soal di dalam paket ini juga akan ikut terhapus.`)) return;
-      // Hapus butir soal terkait terlebih dahulu (antisipasi jika foreign key tidak cascade)
       await db.from('bank_soal').delete().eq('paket_id', id);
       const { error } = await db.from('paket_ujian').delete().eq('id', id);
       if (error) return alert('Gagal menghapus paket soal: ' + error.message);
@@ -1239,18 +1261,23 @@
       await simpanStatusTes(id);
     }
 
+    // =========================================================================
+    // BANK SOAL: MUAT, EDIT, SIMPAN, HAPUS
+    // =========================================================================
     async function muatBankSoal() {
       renderDaftarBankSoalCards();
       const paketId = document.getElementById('selectPaketSoal').value;
       const tbody = document.getElementById('bankSoalTableBody');
       const badge = document.getElementById('jumlahSoalTerpilihBadge');
       if (!paketId) {
+        state.bankSoalList = [];
         badge.textContent = '0 Soal';
         tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Pilih paket ujian terlebih dahulu.</td></tr>';
         return;
       }
       const { data } = await db.from('bank_soal').select('*').eq('paket_id', paketId).order('nomor_urut', { ascending: true });
       const list = data || [];
+      state.bankSoalList = list;
       badge.textContent = `${list.length} Soal`;
       if (list.length === 0) {
         tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada soal di paket ini. Gunakan tombol Impor Soal CSV atau tambah manual di bawah.</td></tr>';
@@ -1262,15 +1289,59 @@
           <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold text-[10px]">${s.tipe_soal}</span></td>
           <td class="py-3 px-4 text-slate-700 truncate max-w-[340px]">${(s.pertanyaan_html || '').replace(/<[^>]+>/g, '')}</td>
           <td class="py-3 px-4 text-center font-mono text-[11px]">${JSON.stringify(s.kunci_jawaban)}</td>
-          <td class="py-3 px-4 text-center"><button onclick="hapusSoal('${s.id}')" class="text-red-600 hover:underline font-medium">Hapus</button></td>
+          <td class="py-3 px-4 text-center whitespace-nowrap">
+            <button onclick="editSoal('${s.id}')" class="text-blue-600 hover:underline font-medium mr-2.5">
+              <i class="fa-solid fa-pen-to-square mr-0.5"></i> Edit
+            </button>
+            <button onclick="hapusSoal('${s.id}')" class="text-red-600 hover:underline font-medium">
+              <i class="fa-solid fa-trash mr-0.5"></i> Hapus
+            </button>
+          </td>
         </tr>`).join('');
     }
 
-    async function tambahSoalManual(e) {
+    function editSoal(id) {
+      const soal = state.bankSoalList.find(s => s.id === id);
+      if (!soal) return;
+
+      document.getElementById('editSoalId').value = soal.id;
+      document.getElementById('soalNo').value = soal.nomor_urut;
+      document.getElementById('soalTipe').value = soal.tipe_soal;
+      document.getElementById('soalBobot').value = soal.bobot_skor;
+      document.getElementById('editorStimulus').innerHTML = soal.stimulus_html || '';
+      document.getElementById('editorPertanyaan').innerHTML = soal.pertanyaan_html || '';
+      document.getElementById('soalOpsi').value = JSON.stringify(soal.opsi_jawaban, null, 2);
+      document.getElementById('soalKunci').value = JSON.stringify(soal.kunci_jawaban);
+
+      document.getElementById('formSoalTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-600"></i> Edit Soal Nomor ${soal.nomor_urut}`;
+      document.getElementById('btnSimpanSoal').innerHTML = `<i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Perubahan`;
+      document.getElementById('btnSimpanSoal').className = 'bg-amber-600 hover:bg-amber-700 text-white font-semibold px-5 py-2.5 rounded-lg transition';
+      document.getElementById('btnBatalEditSoal').classList.remove('hidden');
+
+      document.getElementById('formSoalCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function batalEditSoal() {
+      document.getElementById('editSoalId').value = '';
+      document.getElementById('soalNo').value = '';
+      document.getElementById('soalBobot').value = '1';
+      document.getElementById('editorStimulus').innerHTML = '';
+      document.getElementById('editorPertanyaan').innerHTML = '';
+      document.getElementById('soalOpsi').value = '[{"kode":"A","teks":"Opsi A"},{"kode":"B","teks":"Opsi B"}]';
+      document.getElementById('soalKunci').value = '"A"';
+
+      document.getElementById('formSoalTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-blue-600"></i> Tambah Soal Manual (Editor Visual & Gambar)`;
+      document.getElementById('btnSimpanSoal').innerHTML = `<i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Soal`;
+      document.getElementById('btnSimpanSoal').className = 'bg-blue-600 hover:bg-blue-700 text-white font-semibold px-5 py-2.5 rounded-lg transition';
+      document.getElementById('btnBatalEditSoal').classList.add('hidden');
+    }
+
+    async function simpanSoalManual(e) {
       e.preventDefault();
       const paketId = document.getElementById('selectPaketSoal').value;
       if (!paketId) return alert('Pilih paket soal terlebih dahulu.');
 
+      const editId = document.getElementById('editSoalId').value;
       const stimulusHtml = document.getElementById('editorStimulus').innerHTML.trim();
       const pertanyaanHtml = document.getElementById('editorPertanyaan').innerHTML.trim();
       if (!pertanyaanHtml) return alert('Pertanyaan kanan tidak boleh kosong.');
@@ -1278,7 +1349,7 @@
       try {
         const opsi = JSON.parse(document.getElementById('soalOpsi').value);
         const kunci = JSON.parse(document.getElementById('soalKunci').value);
-        const { error } = await db.from('bank_soal').upsert({
+        const payload = {
           paket_id: paketId,
           nomor_urut: Number(document.getElementById('soalNo').value),
           tipe_soal: document.getElementById('soalTipe').value,
@@ -1287,11 +1358,18 @@
           pertanyaan_html: pertanyaanHtml,
           opsi_jawaban: opsi,
           kunci_jawaban: kunci
-        }, { onConflict: 'paket_id,nomor_urut' });
+        };
+
+        let error;
+        if (editId) {
+          ({ error } = await db.from('bank_soal').update(payload).eq('id', editId));
+        } else {
+          ({ error } = await db.from('bank_soal').upsert(payload, { onConflict: 'paket_id,nomor_urut' }));
+        }
+
         if (error) return alert('Gagal menyimpan soal: ' + error.message);
-        alert('Soal berhasil disimpan!');
-        document.getElementById('editorStimulus').innerHTML = '';
-        document.getElementById('editorPertanyaan').innerHTML = '';
+        alert(editId ? 'Perubahan soal berhasil disimpan!' : 'Soal berhasil disimpan!');
+        batalEditSoal();
         muatSemuaData();
       } catch (err) {
         alert('Format JSON pada Opsi atau Kunci tidak valid.');
@@ -1301,6 +1379,7 @@
     async function hapusSoal(id) {
       if (!confirm('Hapus soal ini?')) return;
       await db.from('bank_soal').delete().eq('id', id);
+      if (document.getElementById('editSoalId').value === id) batalEditSoal();
       muatSemuaData();
     }
 
@@ -1317,7 +1396,6 @@
         return;
       }
 
-      // Cek apakah proktor mengisi identitas paket soal baru (Nama Mapel / Kelas)
       const namaMapelBaru = document.getElementById('importNamaMapel').value.trim();
       const kelasBaru = document.getElementById('importKelas').value.trim();
       const jenjangBaru = document.getElementById('importJenjang').value;
@@ -1415,20 +1493,70 @@
       }
     }
 
-    async function tambahPesertaManual(e) {
+    // =========================================================================
+    // DAFTAR PESERTA: TAMBAH, EDIT, SIMPAN, HAPUS
+    // =========================================================================
+    function editPeserta(id) {
+      const p = state.pesertaList.find(x => x.id === id);
+      if (!p) return;
+
+      document.getElementById('editPesertaId').value = p.id;
+      document.getElementById('pUser').value = p.username || '';
+      document.getElementById('pPass').value = p.password || '';
+      document.getElementById('pNama').value = p.nama_lengkap || '';
+      document.getElementById('pJK').value = p.jenis_kelamin || 'Laki-Laki';
+      document.getElementById('pTgl').value = p.tanggal_lahir || '';
+      document.getElementById('pKelas').value = p.kelas || '';
+      document.getElementById('pSesi').value = p.sesi || 'Sesi 1';
+
+      document.getElementById('formPesertaTitle').textContent = `Edit Data Peserta: ${p.nama_lengkap}`;
+      document.getElementById('btnSimpanPeserta').textContent = 'Simpan Perubahan';
+      document.getElementById('btnSimpanPeserta').className = 'flex-1 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg px-4 py-2 transition';
+      document.getElementById('btnBatalEditPeserta').classList.remove('hidden');
+
+      document.getElementById('formPesertaCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function batalEditPeserta() {
+      document.getElementById('editPesertaId').value = '';
+      document.getElementById('pUser').value = '';
+      document.getElementById('pPass').value = '';
+      document.getElementById('pNama').value = '';
+      document.getElementById('pJK').value = 'Laki-Laki';
+      document.getElementById('pTgl').value = '';
+      document.getElementById('pKelas').value = '';
+      document.getElementById('pSesi').value = 'Sesi 1';
+
+      document.getElementById('formPesertaTitle').textContent = 'Tambah Peserta / Impor Massal CSV';
+      document.getElementById('btnSimpanPeserta').textContent = 'Simpan Peserta';
+      document.getElementById('btnSimpanPeserta').className = 'flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg px-4 py-2 transition';
+      document.getElementById('btnBatalEditPeserta').classList.add('hidden');
+    }
+
+    async function simpanPesertaForm(e) {
       e.preventDefault();
-      const { error } = await db.from('peserta').insert({
+      const editId = document.getElementById('editPesertaId').value;
+      const payload = {
         username: document.getElementById('pUser').value.trim(),
         password: document.getElementById('pPass').value.trim(),
         nama_lengkap: document.getElementById('pNama').value.trim(),
         jenis_kelamin: document.getElementById('pJK').value,
         tanggal_lahir: document.getElementById('pTgl').value,
         kelas: document.getElementById('pKelas').value.trim(),
-        sesi: document.getElementById('pSesi').value,
-        is_assigned: false
-      });
-      if (error) return alert('Gagal menambah peserta: ' + error.message);
-      e.target.reset();
+        sesi: document.getElementById('pSesi').value
+      };
+
+      let error;
+      if (editId) {
+        ({ error } = await db.from('peserta').update(payload).eq('id', editId));
+      } else {
+        payload.is_assigned = false;
+        ({ error } = await db.from('peserta').insert(payload));
+      }
+
+      if (error) return alert('Gagal menyimpan data peserta: ' + error.message);
+      alert(editId ? 'Data peserta berhasil diperbarui!' : 'Peserta baru berhasil ditambahkan!');
+      batalEditPeserta();
       muatSemuaData();
     }
 
@@ -1440,6 +1568,7 @@
     async function hapusPeserta(id, nama) {
       if (!confirm(`Hapus peserta "${nama}"?`)) return;
       await db.from('peserta').delete().eq('id', id);
+      if (document.getElementById('editPesertaId').value === id) batalEditPeserta();
       muatSemuaData();
     }
 
