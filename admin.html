@@ -1178,29 +1178,62 @@
     async function imporSoalCSV(e) {
       const file = e.target.files[0];
       const paketId = document.getElementById('selectPaketSoal').value;
-      if (!file || !paketId) return alert('Pilih paket soal dan file CSV.');
+      if (!file || !paketId) {
+        alert('Pilih paket soal dan file CSV terlebih dahulu.');
+        e.target.value = '';
+        return;
+      }
+
       const text = await file.text();
       const lines = text.split(/\r?\n/).filter(l => l.trim() !== '').slice(1);
+      if (lines.length === 0) {
+        alert('File CSV kosong atau hanya berisi header.');
+        e.target.value = '';
+        return;
+      }
+
+      // Deteksi otomatis pemisah koma (,) atau titik koma (;)
+      const sep = lines[0].includes(';') && !lines[0].includes('","') ? ';' : ',';
+
       let berhasil = 0;
-      for (const line of lines) {
-        const cols = parseCSVLine(line);
-        if (cols.length >= 6) {
-          try {
-            await db.from('bank_soal').insert({
-              paket_id: paketId,
-              nomor_urut: Number(cols[0]),
-              tipe_soal: cols[1].trim(),
-              stimulus_html: cols[2],
-              pertanyaan_html: cols[3],
-              opsi_jawaban: JSON.parse(cols[4]),
-              kunci_jawaban: JSON.parse(cols[5]),
-              bobot_skor: Number(cols[6] || 1)
-            });
+      let gagal = 0;
+      let pesanErrorTerakhir = '';
+
+      for (let i = 0; i < lines.length; i++) {
+        const cols = parseCSVLine(lines[i], sep);
+        if (cols.length < 6) {
+          gagal++;
+          pesanErrorTerakhir = `Baris ${i + 2}: jumlah kolom kurang dari 6 (terdeteksi ${cols.length}).`;
+          continue;
+        }
+        try {
+          const { error } = await db.from('bank_soal').insert({
+            paket_id: paketId,
+            nomor_urut: Number(cols[0]),
+            tipe_soal: cols[1].trim(),
+            stimulus_html: cols[2] || '',
+            pertanyaan_html: cols[3] || '',
+            opsi_jawaban: JSON.parse(cols[4]),
+            kunci_jawaban: JSON.parse(cols[5]),
+            bobot_skor: Number(cols[6] || 1)
+          });
+
+          if (error) {
+            gagal++;
+            pesanErrorTerakhir = `Baris ${i + 2} (Supabase): ${error.message}`;
+          } else {
             berhasil++;
-          } catch {}
+          }
+        } catch (err) {
+          gagal++;
+          pesanErrorTerakhir = `Baris ${i + 2} (Format JSON): ${err.message}`;
         }
       }
-      alert(`Impor selesai: ${berhasil} soal berhasil dimasukkan.`);
+
+      let info = `Impor selesai!\nBerhasil: ${berhasil} soal\nGagal: ${gagal} soal`;
+      if (gagal > 0) info += `\n\nPenyebab terakhir:\n${pesanErrorTerakhir}`;
+      alert(info);
+
       e.target.value = '';
       muatBankSoal();
     }
@@ -1244,9 +1277,10 @@
       if (!file) return;
       const text = await file.text();
       const lines = text.split(/\r?\n/).filter(l => l.trim() !== '').slice(1);
+      const sep = lines.length > 0 && lines[0].includes(';') && !lines[0].includes('","') ? ';' : ',';
       let berhasil = 0;
       for (const line of lines) {
-        const cols = parseCSVLine(line);
+        const cols = parseCSVLine(line, sep);
         if (cols.length >= 6) {
           const { error } = await db.from('peserta').insert({
             username: cols[0].trim(),
@@ -1293,14 +1327,14 @@
       URL.revokeObjectURL(url);
     }
 
-    function parseCSVLine(line) {
+    function parseCSVLine(line, sep = ',') {
       const result = [];
       let cur = '', inQuotes = false;
       for (let i = 0; i < line.length; i++) {
         const c = line[i];
         if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; }
         else if (c === '"') { inQuotes = !inQuotes; }
-        else if (c === ',' && !inQuotes) { result.push(cur); cur = ''; }
+        else if (c === sep && !inQuotes) { result.push(cur); cur = ''; }
         else { cur += c; }
       }
       result.push(cur);
