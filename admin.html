@@ -597,12 +597,12 @@
                   <button type="button" onclick="execFormat('editorStimulus', 'insertOrderedList')" title="Daftar Nomor" class="tool-btn"><i class="fa-solid fa-list-ol"></i></button>
                   <button type="button" onclick="insertTable('editorStimulus')" title="Sisipkan Tabel 2x2" class="tool-btn"><i class="fa-solid fa-table"></i></button>
                   <span class="w-px h-5 bg-slate-300 mx-1"></span>
-                  <button type="button" onclick="triggerUploadGambar('editorStimulus')" title="Upload Gambar JPG/PNG" class="tool-btn text-blue-600"><i class="fa-solid fa-image"></i></button>
-                  <button type="button" onclick="insertImageURL('editorStimulus')" title="Sisipkan Link Gambar (URL)" class="tool-btn text-emerald-600"><i class="fa-solid fa-link"></i></button>
+                  <button type="button" onclick="triggerUploadGambar('editorStimulus')" title="Upload Gambar JPG/PNG Langsung" class="tool-btn text-blue-600"><i class="fa-solid fa-image"></i></button>
+                  <button type="button" onclick="insertImageURL('editorStimulus')" title="Sisipkan Link Gambar (URL / Google Drive)" class="tool-btn text-emerald-600"><i class="fa-solid fa-link"></i></button>
                   <span class="w-px h-5 bg-slate-300 mx-1"></span>
                   <button type="button" onclick="execFormat('editorStimulus', 'removeFormat')" title="Hapus Format" class="tool-btn text-slate-500"><i class="fa-solid fa-eraser"></i></button>
                 </div>
-                <div id="editorStimulus" contenteditable="true" data-placeholder="Ketik wacana, buat tabel, atau sisipkan gambar di sini..." class="rich-editor p-3 text-sm text-slate-800"></div>
+                <div id="editorStimulus" contenteditable="true" data-placeholder="Ketik wacana, buat tabel, atau sisipkan gambar (Upload / Link URL / Google Drive) di sini..." class="rich-editor p-3 text-sm text-slate-800"></div>
               </div>
             </div>
 
@@ -623,8 +623,8 @@
                   <button type="button" onclick="execFormat('editorPertanyaan', 'insertOrderedList')" title="Daftar Nomor" class="tool-btn"><i class="fa-solid fa-list-ol"></i></button>
                   <button type="button" onclick="insertTable('editorPertanyaan')" title="Sisipkan Tabel 2x2" class="tool-btn"><i class="fa-solid fa-table"></i></button>
                   <span class="w-px h-5 bg-slate-300 mx-1"></span>
-                  <button type="button" onclick="triggerUploadGambar('editorPertanyaan')" title="Upload Gambar JPG/PNG" class="tool-btn text-blue-600"><i class="fa-solid fa-image"></i></button>
-                  <button type="button" onclick="insertImageURL('editorPertanyaan')" title="Sisipkan Link Gambar (URL)" class="tool-btn text-emerald-600"><i class="fa-solid fa-link"></i></button>
+                  <button type="button" onclick="triggerUploadGambar('editorPertanyaan')" title="Upload Gambar JPG/PNG Langsung" class="tool-btn text-blue-600"><i class="fa-solid fa-image"></i></button>
+                  <button type="button" onclick="insertImageURL('editorPertanyaan')" title="Sisipkan Link Gambar (URL / Google Drive)" class="tool-btn text-emerald-600"><i class="fa-solid fa-link"></i></button>
                   <span class="w-px h-5 bg-slate-300 mx-1"></span>
                   <button type="button" onclick="execFormat('editorPertanyaan', 'removeFormat')" title="Hapus Format" class="tool-btn text-slate-500"><i class="fa-solid fa-eraser"></i></button>
                 </div>
@@ -632,7 +632,7 @@
               </div>
             </div>
 
-            <input type="file" id="hiddenImageUpload" accept="image/png, image/jpeg, image/jpg" class="hidden" onchange="handleImageUpload(event)" />
+            <input type="file" id="hiddenImageUpload" accept="image/png, image/jpeg, image/jpg, image/webp" class="hidden" onchange="handleImageUpload(event)" />
 
             <!-- Form Opsi Jawaban & Kunci Jawaban Visual (Tanpa JSON) -->
             <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
@@ -658,7 +658,7 @@
               <button type="button" id="btnBatalEditSoal" onclick="batalEditSoal()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold px-4 py-2.5 rounded-lg transition">
                 Batal Edit
               </button>
-              <span class="text-[11px] text-slate-400">Tip: Gambar JPG/PNG maks. 500 KB agar loading siswa tetap cepat.</span>
+              <span class="text-[11px] text-slate-400">Tip: Link Google Drive otomatis dikonversi. Pastikan akses file Drive diset ke <strong>"Siapa saja yang memiliki link"</strong>.</span>
             </div>
           </form>
         </div>
@@ -730,6 +730,51 @@
     }
 
     // =========================================================================
+    // HELPER KONVERSI & NORMALISASI GAMBAR (LANGSUNG, URL, GOOGLE DRIVE)
+    // =========================================================================
+    function convertToDirectImageUrl(rawUrl) {
+      let url = (rawUrl || '').trim();
+      if (!url) return '';
+
+      // 1. Link Google Drive biasa: /file/d/ID/...
+      const driveFileMatch = url.match(/drive\.google\.com\/file\/d\/([^/]+)/i);
+      if (driveFileMatch) {
+        return `https://lh3.googleusercontent.com/d/${driveFileMatch[1]}`;
+      }
+
+      // 2. Link Google Drive parameter id: ?id=ID atau &id=ID
+      if (url.includes('drive.google.com')) {
+        const driveIdMatch = url.match(/[?&]id=([^&]+)/i);
+        if (driveIdMatch) {
+          return `https://lh3.googleusercontent.com/d/${driveIdMatch[1]}`;
+        }
+      }
+
+      return url;
+    }
+
+    function normalizeImagesInHtml(html) {
+      if (!html) return '';
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = html;
+
+      wrapper.querySelectorAll('img').forEach(img => {
+        const src = img.getAttribute('src') || '';
+        if (!src.startsWith('data:')) {
+          const directUrl = convertToDirectImageUrl(src);
+          img.setAttribute('src', directUrl);
+          img.setAttribute('referrerpolicy', 'no-referrer');
+        }
+        img.style.maxWidth = '100%';
+        img.style.height = 'auto';
+        if (!img.style.borderRadius) img.style.borderRadius = '6px';
+        if (!img.style.margin) img.style.margin = '6px 0';
+      });
+
+      return wrapper.innerHTML;
+    }
+
+    // =========================================================================
     // TOOLBAR RICH TEXT EDITOR & INSERT GAMBAR
     // =========================================================================
     function execFormat(editorId, command) {
@@ -766,7 +811,7 @@
       reader.onload = function(evt) {
         const editor = document.getElementById(state.activeEditorId);
         editor.focus();
-        const imgHtml = `<img src="${evt.target.result}" alt="Gambar Soal" style="max-width:100%; height:auto;" /><p></p>`;
+        const imgHtml = `<img src="${evt.target.result}" alt="Gambar Soal" style="max-width:100%; height:auto; border-radius:6px; margin:6px 0;" /><p></p>`;
         document.execCommand('insertHTML', false, imgHtml);
       };
       reader.readAsDataURL(file);
@@ -774,11 +819,13 @@
     }
 
     function insertImageURL(editorId) {
-      const url = prompt('Tempelkan URL / Link Gambar (JPG/PNG):');
+      let url = prompt('Tempelkan URL / Link Gambar (JPG/PNG/WEBP/Google Drive):');
       if (!url || !url.trim()) return;
+      const directUrl = convertToDirectImageUrl(url);
+
       const editor = document.getElementById(editorId);
       editor.focus();
-      const imgHtml = `<img src="${url.trim()}" alt="Gambar Soal" style="max-width:100%; height:auto;" /><p></p>`;
+      const imgHtml = `<img src="${directUrl}" referrerpolicy="no-referrer" alt="Gambar Soal" style="max-width:100%; height:auto; border-radius:6px; margin:6px 0;" /><p></p>`;
       document.execCommand('insertHTML', false, imgHtml);
     }
 
@@ -795,7 +842,7 @@
 
     function getKodeOpsi(tipe, idx) {
       if (tipe === 'BENAR_SALAH') return 'P' + (idx + 1);
-      return String.fromCharCode(65 + idx); // A, B, C, D, E...
+      return String.fromCharCode(65 + idx);
     }
 
     function gantiTipeSoalForm() {
@@ -1433,8 +1480,8 @@
       document.getElementById('soalNo').value = soal.nomor_urut;
       document.getElementById('soalTipe').value = soal.tipe_soal;
       document.getElementById('soalBobot').value = soal.bobot_skor;
-      document.getElementById('editorStimulus').innerHTML = soal.stimulus_html || '';
-      document.getElementById('editorPertanyaan').innerHTML = soal.pertanyaan_html || '';
+      document.getElementById('editorStimulus').innerHTML = normalizeImagesInHtml(soal.stimulus_html || '');
+      document.getElementById('editorPertanyaan').innerHTML = normalizeImagesInHtml(soal.pertanyaan_html || '');
 
       formOpsiData = Array.isArray(soal.opsi_jawaban)
         ? soal.opsi_jawaban.map(o => ({ kode: o.kode, teks: o.teks || '' }))
@@ -1480,8 +1527,8 @@
 
       const editId = document.getElementById('editSoalId').value;
       const tipe = document.getElementById('soalTipe').value;
-      const stimulusHtml = document.getElementById('editorStimulus').innerHTML.trim();
-      const pertanyaanHtml = document.getElementById('editorPertanyaan').innerHTML.trim();
+      const stimulusHtml = normalizeImagesInHtml(document.getElementById('editorStimulus').innerHTML.trim());
+      const pertanyaanHtml = normalizeImagesInHtml(document.getElementById('editorPertanyaan').innerHTML.trim());
       if (!pertanyaanHtml) return alert('Pertanyaan kanan tidak boleh kosong.');
 
       const opsiValid = formOpsiData.map((o, i) => ({
@@ -1609,8 +1656,8 @@
             paket_id: paketId,
             nomor_urut: Number(cols[0]),
             tipe_soal: cols[1].trim(),
-            stimulus_html: cols[2] || '',
-            pertanyaan_html: cols[3] || '',
+            stimulus_html: normalizeImagesInHtml(cols[2] || ''),
+            pertanyaan_html: normalizeImagesInHtml(cols[3] || ''),
             opsi_jawaban: JSON.parse(cols[4]),
             kunci_jawaban: JSON.parse(cols[5]),
             bobot_skor: Number(cols[6] || 1)
