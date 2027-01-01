@@ -80,10 +80,9 @@
 </head>
 <body class="min-h-screen flex">
 
-  <!-- ================= SIDEBAR KIRI (8 MENU UTAMA + BANK SOAL) ================= -->
+  <!-- ================= SIDEBAR KIRI ================= -->
   <aside id="sidebar" class="sidebar-marsa text-blue-100 w-64 shrink-0 flex flex-col justify-between min-h-screen shadow-xl fixed md:sticky top-0 left-0 z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-200">
     <div>
-      <!-- Logo / Brand -->
       <div class="h-20 px-4 flex items-center gap-3 border-b border-white/10">
         <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Logo_of_Ministry_of_Education_and_Culture_of_Republic_of_Indonesia.svg/120px-Logo_of_Ministry_of_Education_and_Culture_of_Republic_of_Indonesia.svg.png"
              alt="Logo" class="w-10 h-10 object-contain shrink-0 drop-shadow"
@@ -95,7 +94,6 @@
         </div>
       </div>
 
-      <!-- Menu Navigasi Vertikal -->
       <nav class="mt-3 px-2 space-y-0.5 text-xs">
         <button onclick="switchSection('beranda', this)" class="nav-btn active w-full flex items-center gap-3 px-4 py-2.5 rounded-lg hover:bg-white/10 transition text-left">
           <i class="fa-solid fa-house w-4 text-center"></i>
@@ -139,23 +137,20 @@
       </nav>
     </div>
 
-    <!-- Footer Sidebar -->
     <div class="p-4 border-t border-white/10 text-[10px] text-blue-200/80 space-y-2">
       <div class="flex items-center justify-between">
         <span>Auto-Refresh (10 dtk)</span>
         <input type="checkbox" id="autoRefreshToggle" checked onchange="toggleAutoRefresh()" class="accent-sky-400 cursor-pointer">
       </div>
-      <div class="pt-1 text-center text-blue-200/60">&copy; 2026 SDN Margomulyo 1 Ngawi</div>
+      <div class="pt-1 text-center text-blue-200/60">&copy; 2027 SDN Margomulyo 1 Ngawi</div>
     </div>
   </aside>
 
-  <!-- Overlay Mobile Sidebar -->
   <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/40 z-30 hidden md:hidden"></div>
 
   <!-- ================= KONTEN UTAMA ================= -->
   <div class="flex-1 flex flex-col min-w-0">
 
-    <!-- Topbar -->
     <header class="bg-white h-16 border-b border-slate-200 px-4 md:px-6 flex items-center justify-between sticky top-0 z-20">
       <div class="flex items-center gap-3">
         <button onclick="toggleSidebar()" class="md:hidden text-slate-600 hover:text-blue-700 p-2 rounded-lg">
@@ -201,7 +196,7 @@
         </div>
 
         <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
-          <h3 class="text-sm font-bold text-slate-800 mb-3">Ringkasan Paket & Token Aktif</h3>
+          <h3 class="text-sm font-bold text-slate-800 mb-3">Ringkasan Paket, Bank Soal & Token Aktif</h3>
           <div id="berandaTokenSummary" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs"></div>
         </div>
       </section>
@@ -310,7 +305,7 @@
       <section id="sec-status-tes" class="panel-section space-y-6">
         <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 md:p-6">
           <h2 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
-            <i class="fa-solid fa-plus-circle text-blue-600"></i> Tambah Paket Ujian Baru
+            <i class="fa-solid fa-plus-circle text-blue-600"></i> Tambah Paket Ujian / Bank Soal Baru
           </h2>
           <form onsubmit="tambahPaket(event)" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
             <input type="text" id="newJenjang" required placeholder="Jenjang (cth: SD/MI/Sederajat)" class="border border-slate-200 rounded-lg px-3 py-2" />
@@ -324,8 +319,8 @@
         </div>
 
         <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 md:p-6">
-          <h2 class="text-sm font-bold text-slate-800 mb-1">Pengaturan Status Tes & Simpan Sesi</h2>
-          <p class="text-xs text-slate-500 mb-4">Pastikan alokasi waktu dan token sudah sesuai, lalu klik <strong>Set / Simpan Sesi Tes</strong> untuk mengaktifkan rangkaian ujian.</p>
+          <h2 class="text-sm font-bold text-slate-800 mb-1">Pengaturan Status Tes & Daftar Bank Soal Tersedia</h2>
+          <p class="text-xs text-slate-500 mb-4">Pilih bank soal yang sudah memiliki soal (terlihat pada label jumlah soal), atur alokasi waktu & token, lalu klik <strong>Set / Simpan Sesi Tes</strong>.</p>
           <div id="tokenContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
       </section>
@@ -477,12 +472,26 @@
         </div>
       </section>
 
-      <!-- ============ TAMBAHAN: BANK SOAL & IMPOR (RICH EDITOR + INSERT GAMBAR) ============ -->
+      <!-- ============ BANK SOAL & IMPOR ============ -->
       <section id="sec-bank-soal" class="panel-section space-y-6">
+        <!-- Ringkasan Daftar Bank Soal yang Tersedia -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-layer-group text-blue-600"></i> Daftar Bank Soal yang Tersedia
+            </h2>
+            <button onclick="switchSection('status-tes', document.querySelectorAll('.nav-btn')[3])" class="text-[11px] font-semibold text-blue-600 hover:underline">
+              + Tambah Paket Baru
+            </button>
+          </div>
+          <div id="daftarBankSoalCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+        </div>
+
+        <!-- Bar Pemilihan Paket Aktif & Impor CSV -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <label class="text-xs font-semibold text-slate-700">Pilih Paket Soal:</label>
-            <select id="selectPaketSoal" onchange="muatBankSoal()" class="border border-slate-200 rounded-lg px-3 py-2 text-xs bg-white min-w-[220px]"></select>
+            <label class="text-xs font-semibold text-slate-700">Kelola Paket Soal:</label>
+            <select id="selectPaketSoal" onchange="muatBankSoal()" class="border border-slate-200 rounded-lg px-3 py-2 text-xs bg-white min-w-[240px]"></select>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button onclick="downloadTemplateSoal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3.5 py-2 rounded-lg transition">
@@ -495,6 +504,29 @@
           </div>
         </div>
 
+        <!-- Tabel Daftar Soal pada Paket Terpilih -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+          <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+            <div class="font-bold text-sm text-slate-800">Daftar Soal pada Paket Terpilih</div>
+            <span id="jumlahSoalTerpilihBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700">0 Soal</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                <tr>
+                  <th class="py-3 px-4 w-14 text-center">No</th>
+                  <th class="py-3 px-4 w-36">Tipe</th>
+                  <th class="py-3 px-4">Pertanyaan (Ringkas)</th>
+                  <th class="py-3 px-4 w-28 text-center">Kunci</th>
+                  <th class="py-3 px-4 w-20 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="bankSoalTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Editor Visual Tambah Soal Manual -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 md:p-6">
           <h2 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
             <i class="fa-solid fa-pen-to-square text-blue-600"></i> Tambah Soal Manual (Editor Visual & Gambar)
@@ -520,7 +552,6 @@
               </div>
             </div>
 
-            <!-- EDITOR STIMULUS / WACANA KIRI -->
             <div>
               <label class="block text-slate-700 font-semibold mb-1.5">Stimulus / Wacana Kiri</label>
               <div class="border border-slate-300 rounded-lg overflow-hidden bg-white">
@@ -547,7 +578,6 @@
               </div>
             </div>
 
-            <!-- EDITOR PERTANYAAN KANAN -->
             <div>
               <label class="block text-slate-700 font-semibold mb-1.5">Pertanyaan Kanan</label>
               <div class="border border-slate-300 rounded-lg overflow-hidden bg-white">
@@ -574,7 +604,6 @@
               </div>
             </div>
 
-            <!-- Hidden file input untuk upload gambar -->
             <input type="file" id="hiddenImageUpload" accept="image/png, image/jpeg, image/jpg" class="hidden" onchange="handleImageUpload(event)" />
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -596,24 +625,6 @@
             </div>
           </form>
         </div>
-
-        <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
-          <div class="p-4 border-b border-slate-100 font-bold text-sm text-slate-800">Daftar Soal pada Paket Terpilih</div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left border-collapse">
-              <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
-                <tr>
-                  <th class="py-3 px-4 w-14 text-center">No</th>
-                  <th class="py-3 px-4 w-36">Tipe</th>
-                  <th class="py-3 px-4">Pertanyaan (Ringkas)</th>
-                  <th class="py-3 px-4 w-28 text-center">Kunci</th>
-                  <th class="py-3 px-4 w-20 text-center">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="bankSoalTableBody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
-        </div>
       </section>
 
     </main>
@@ -632,6 +643,7 @@
       paketList: [],
       pesertaList: [],
       sesiList: [],
+      soalCountMap: {},
       rows: [],
       refreshTimer: null,
       activeEditorId: null
@@ -660,6 +672,11 @@
       if (name === 'bank-soal') muatBankSoal();
     }
 
+    function pilihDanKelolaPaket(paketId) {
+      document.getElementById('selectPaketSoal').value = paketId;
+      muatBankSoal();
+    }
+
     function toggleSidebar(force) {
       const sb = document.getElementById('sidebar');
       const ov = document.getElementById('sidebarOverlay');
@@ -674,7 +691,7 @@
     }
 
     // =========================================================================
-    // FUNGSI TOOLBAR RICH TEXT EDITOR & INSERT GAMBAR
+    // TOOLBAR RICH TEXT EDITOR & INSERT GAMBAR
     // =========================================================================
     function execFormat(editorId, command) {
       const editor = document.getElementById(editorId);
@@ -701,13 +718,11 @@
     function handleImageUpload(e) {
       const file = e.target.files[0];
       if (!file || !state.activeEditorId) return;
-
       if (file.size > 500 * 1024) {
         alert('Ukuran gambar maksimal 500 KB agar ujian tetap ringan dan cepat dibuka oleh siswa.');
         e.target.value = '';
         return;
       }
-
       const reader = new FileReader();
       reader.onload = function(evt) {
         const editor = document.getElementById(state.activeEditorId);
@@ -744,23 +759,42 @@
     }
 
     async function muatSemuaData() {
-      const [resPaket, resPeserta, resSesi] = await Promise.all([
+      const [resPaket, resPeserta, resSesi, resAllSoal] = await Promise.all([
         db.from('paket_ujian').select('*').order('created_at', { ascending: true }),
         db.from('peserta').select('*').order('nama_lengkap', { ascending: true }),
-        db.from('sesi_ujian').select('*').order('waktu_mulai', { ascending: false })
+        db.from('sesi_ujian').select('*').order('waktu_mulai', { ascending: false }),
+        db.from('bank_soal').select('id, paket_id')
       ]);
 
       state.paketList = resPaket.data || [];
       state.pesertaList = resPeserta.data || [];
       state.sesiList = resSesi.data || [];
 
+      // Hitung jumlah soal per paket
+      state.soalCountMap = {};
+      (resAllSoal.data || []).forEach(s => {
+        state.soalCountMap[s.paket_id] = (state.soalCountMap[s.paket_id] || 0) + 1;
+      });
+
       const paketMap = {};
       state.paketList.forEach(p => { paketMap[p.id] = p.nama_paket; });
 
+      // Isi dropdown Pilih Paket Soal dan pastikan ada yang terpilih otomatis
       const selPaket = document.getElementById('selectPaketSoal');
       const prevVal = selPaket.value;
-      selPaket.innerHTML = state.paketList.map(p => `<option value="${p.id}">${p.nama_paket}</option>`).join('');
-      if (prevVal && state.paketList.some(p => p.id === prevVal)) selPaket.value = prevVal;
+      if (state.paketList.length > 0) {
+        selPaket.innerHTML = state.paketList.map(p => {
+          const jml = state.soalCountMap[p.id] || 0;
+          return `<option value="${p.id}">${p.nama_paket} (${jml} soal)</option>`;
+        }).join('');
+        if (prevVal && state.paketList.some(p => p.id === prevVal)) {
+          selPaket.value = prevVal;
+        } else {
+          selPaket.value = state.paketList[0].id;
+        }
+      } else {
+        selPaket.innerHTML = '<option value="">Belum ada paket ujian</option>';
+      }
 
       state.rows = [];
       state.pesertaList.forEach(p => {
@@ -818,6 +852,32 @@
       renderDaftarLogin();
       renderKelompokTes();
       renderLaporan();
+      renderDaftarBankSoalCards();
+      muatBankSoal();
+    }
+
+    function renderDaftarBankSoalCards() {
+      const box = document.getElementById('daftarBankSoalCards');
+      if (state.paketList.length === 0) {
+        box.innerHTML = '<div class="text-slate-400 col-span-full">Belum ada paket bank soal. Tambahkan paket baru melalui menu Status Tes.</div>';
+        return;
+      }
+      const aktifId = document.getElementById('selectPaketSoal').value;
+      box.innerHTML = state.paketList.map(p => {
+        const jml = state.soalCountMap[p.id] || 0;
+        const isSelected = p.id === aktifId;
+        return `
+          <div class="border ${isSelected ? 'border-blue-500 bg-blue-50/60' : 'border-slate-200 bg-white'} rounded-lg p-3.5 flex items-center justify-between gap-3 transition">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-800 truncate">${p.nama_paket}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${p.jenjang} • ${jml > 0 ? `<span class="text-emerald-600 font-semibold">${jml} Soal Siap</span>` : '<span class="text-amber-600 font-semibold">0 Soal (Kosong)</span>'}</div>
+            </div>
+            <button onclick="pilihDanKelolaPaket('${p.id}')" class="shrink-0 ${isSelected ? 'bg-blue-600 text-white' : 'bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700'} text-[11px] font-semibold px-3 py-1.5 rounded-lg transition">
+              ${isSelected ? 'Dibuka' : 'Pilih'}
+            </button>
+          </div>
+        `;
+      }).join('');
     }
 
     function renderBerandaTokens() {
@@ -826,13 +886,19 @@
         box.innerHTML = '<div class="text-slate-400">Belum ada paket ujian.</div>';
         return;
       }
-      box.innerHTML = state.paketList.map(p => `
-        <div class="border border-slate-200 rounded-lg p-3.5 bg-slate-50">
-          <div class="font-bold text-slate-800">${p.nama_paket}</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">${p.durasi_menit} Menit • ${p.is_active ? 'Aktif' : 'Nonaktif'}</div>
-          <div class="mt-2 text-xs">Token: <span class="font-bold text-blue-700 tracking-widest bg-blue-50 px-2 py-0.5 rounded">${p.token}</span></div>
-        </div>
-      `).join('');
+      box.innerHTML = state.paketList.map(p => {
+        const jml = state.soalCountMap[p.id] || 0;
+        return `
+          <div class="border border-slate-200 rounded-lg p-3.5 bg-slate-50">
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-bold text-slate-800">${p.nama_paket}</div>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${jml > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${jml} Soal</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${p.durasi_menit} Menit • ${p.is_active ? 'Aktif' : 'Nonaktif'}</div>
+            <div class="mt-2 text-xs">Token: <span class="font-bold text-blue-700 tracking-widest bg-blue-50 px-2 py-0.5 rounded">${p.token}</span></div>
+          </div>
+        `;
+      }).join('');
     }
 
     function renderStatusPeserta() {
@@ -899,39 +965,45 @@
         container.innerHTML = '<div class="text-xs text-slate-400">Belum ada paket ujian.</div>';
         return;
       }
-      container.innerHTML = state.paketList.map(p => `
-        <div class="border border-slate-200 rounded-lg p-4 bg-slate-50/70 flex flex-col gap-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <div class="text-xs font-bold text-slate-800">${p.nama_paket}</div>
-              <div class="text-[10px] text-slate-500">${p.jenjang} • ${p.jenis_mapel}</div>
+      container.innerHTML = state.paketList.map(p => {
+        const jml = state.soalCountMap[p.id] || 0;
+        return `
+          <div class="border border-slate-200 rounded-lg p-4 bg-slate-50/70 flex flex-col gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-slate-800">${p.nama_paket}</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">
+                  ${p.jenjang} • ${p.jenis_mapel} •
+                  <span class="font-semibold ${jml > 0 ? 'text-emerald-600' : 'text-amber-600'}">${jml} Soal Tersedia</span>
+                </div>
+              </div>
+              <button onclick="toggleAktifPaket('${p.id}', ${!p.is_active})" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold cursor-pointer ${p.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+                ${p.is_active ? 'Aktif' : 'Nonaktif'}
+              </button>
             </div>
-            <button onclick="toggleAktifPaket('${p.id}', ${!p.is_active})" class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold cursor-pointer ${p.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
-              ${p.is_active ? 'Aktif' : 'Nonaktif'}
-            </button>
-          </div>
-          <div class="grid grid-cols-3 gap-2">
-            <div>
-              <label class="block text-[10px] text-slate-500 mb-1">Alokasi Waktu (Menit)</label>
-              <input type="number" id="durasiInput_${p.id}" value="${p.durasi_menit}" min="5"
-                     class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs font-semibold text-slate-800" />
-            </div>
-            <div class="col-span-2">
-              <label class="block text-[10px] text-slate-500 mb-1">Token Aktif</label>
-              <div class="flex items-center gap-1.5">
-                <input type="text" id="tokenInput_${p.id}" value="${p.token}" maxlength="10"
-                       class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs font-bold tracking-widest uppercase text-center text-blue-700" />
-                <button onclick="acakToken('${p.id}')" title="Acak Token" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded text-xs">
-                  <i class="fa-solid fa-shuffle"></i>
-                </button>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] text-slate-500 mb-1">Alokasi Waktu (Menit)</label>
+                <input type="number" id="durasiInput_${p.id}" value="${p.durasi_menit}" min="5"
+                       class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs font-semibold text-slate-800" />
+              </div>
+              <div class="col-span-2">
+                <label class="block text-[10px] text-slate-500 mb-1">Token Aktif</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="text" id="tokenInput_${p.id}" value="${p.token}" maxlength="10"
+                         class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs font-bold tracking-widest uppercase text-center text-blue-700" />
+                  <button onclick="acakToken('${p.id}')" title="Acak Token" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 py-1.5 rounded text-xs">
+                    <i class="fa-solid fa-shuffle"></i>
+                  </button>
+                </div>
               </div>
             </div>
+            <button onclick="simpanStatusTes('${p.id}')" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2 rounded-lg transition">
+              <i class="fa-solid fa-floppy-disk mr-1"></i> Set / Simpan Sesi Tes
+            </button>
           </div>
-          <button onclick="simpanStatusTes('${p.id}')" class="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2 rounded-lg transition">
-            <i class="fa-solid fa-floppy-disk mr-1"></i> Set / Simpan Sesi Tes
-          </button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     async function simpanStatusTes(id) {
@@ -1110,18 +1182,23 @@
     }
 
     async function muatBankSoal() {
+      renderDaftarBankSoalCards();
       const paketId = document.getElementById('selectPaketSoal').value;
       const tbody = document.getElementById('bankSoalTableBody');
+      const badge = document.getElementById('jumlahSoalTerpilihBadge');
       if (!paketId) {
+        badge.textContent = '0 Soal';
         tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Pilih paket ujian terlebih dahulu.</td></tr>';
         return;
       }
       const { data } = await db.from('bank_soal').select('*').eq('paket_id', paketId).order('nomor_urut', { ascending: true });
-      if (!data || data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada soal di paket ini.</td></tr>';
+      const list = data || [];
+      badge.textContent = `${list.length} Soal`;
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Belum ada soal di paket ini. Gunakan tombol Impor Soal CSV atau tambah manual di bawah.</td></tr>';
         return;
       }
-      tbody.innerHTML = data.map(s => `
+      tbody.innerHTML = list.map(s => `
         <tr class="hover:bg-slate-50/70">
           <td class="py-3 px-4 text-center font-bold">${s.nomor_urut}</td>
           <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold text-[10px]">${s.tipe_soal}</span></td>
@@ -1157,7 +1234,7 @@
         alert('Soal berhasil ditambahkan!');
         document.getElementById('editorStimulus').innerHTML = '';
         document.getElementById('editorPertanyaan').innerHTML = '';
-        muatBankSoal();
+        muatSemuaData();
       } catch (err) {
         alert('Format JSON pada Opsi atau Kunci tidak valid.');
       }
@@ -1166,7 +1243,7 @@
     async function hapusSoal(id) {
       if (!confirm('Hapus soal ini?')) return;
       await db.from('bank_soal').delete().eq('id', id);
-      muatBankSoal();
+      muatSemuaData();
     }
 
     function downloadTemplateSoal() {
@@ -1192,9 +1269,7 @@
         return;
       }
 
-      // Deteksi otomatis pemisah koma (,) atau titik koma (;)
       const sep = lines[0].includes(';') && !lines[0].includes('","') ? ';' : ',';
-
       let berhasil = 0;
       let gagal = 0;
       let pesanErrorTerakhir = '';
@@ -1235,7 +1310,7 @@
       alert(info);
 
       e.target.value = '';
-      muatBankSoal();
+      muatSemuaData();
     }
 
     async function tambahPesertaManual(e) {
